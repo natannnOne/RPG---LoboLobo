@@ -33,8 +33,9 @@ export default class GameScene extends Phaser.Scene {
     window.addEventListener('game:mobile-move',this.mobileMoveHandler);window.addEventListener('game:mobile-action',this.mobileActionHandler);
     this.events.once('shutdown',()=>{window.removeEventListener('game:mobile-move',this.mobileMoveHandler);window.removeEventListener('game:mobile-action',this.mobileActionHandler);});
 
-    const kb = this.input.keyboard; kb.disableGlobalCapture();             // não bloqueia digitação no chat (HTML)
-    this.k = kb.addKeys({ up: 'W', down: 'S', left: 'A', right: 'D', up2: 'UP', down2: 'DOWN', left2: 'LEFT', right2: 'RIGHT', atk: 'SPACE', atk2: 'J', push: 'C', q:'Q',e:'E',r:'R',f:'F' });
+    const kb = this.input.keyboard;
+    this.k = kb.addKeys({ up: 'W', down: 'S', left: 'A', right: 'D', up2: 'UP', down2: 'DOWN', left2: 'LEFT', right2: 'RIGHT', atk: 'SPACE', atk2: 'J', push: 'C', q:'Q',e:'E',r:'R',f:'F' }, false);
+    kb.disableGlobalCapture(); // as teclas continuam jogáveis, mas não bloqueiam inputs HTML (senha/chat).
     this.npcVisuals=[];this.editorMode=false;this.editorTool='move';this.editorDrag=null;this.editorCursor=this.add.graphics().setDepth(9900);
     this.editorModeChange=e=>{const d=e.detail;this.editorMode=typeof d==='object'?!!d.active:!!d;this.editorTool=typeof d==='object'?(d.tool||'move'):'move';if(!this.editorMode){this.editorDrag=null;this.editorCursor.clear();}};
     window.addEventListener('rc:world-edit-mode',this.editorModeChange);
@@ -335,3 +336,4 @@ export default class GameScene extends Phaser.Scene {
     for (const l of this.lights) if (Math.abs(l.x - this.me.x) < W && Math.abs(l.y - this.me.y) < H) carve(l.x, l.y, l.r);
   }
 }
+
