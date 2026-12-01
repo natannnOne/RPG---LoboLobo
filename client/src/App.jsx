@@ -10,6 +10,27 @@ import NPCDialog from './ui/NPCDialog.jsx';
 
 const LABELS = { skin: ['Pele', i => SKINS[i]], hair: ['Cabelo', i => HAIRS[i]], tunic: ['Túnica', i => TUNICS[i]], hat: ['Chapéu', i => HATS[i]], sword: ['Espada', i => SWORDS[i]], shield: ['Escudo', i => SHIELDS[i]] };
 const pe = 'pointer-events-auto';
+const mobileQuery = () => window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
+function MobileControls() {
+  const pad=useRef(null),pointer=useRef(null),origin=useRef({x:0,y:0});
+  const sendMove=(x,y)=>window.dispatchEvent(new CustomEvent('game:mobile-move',{detail:{x,y}}));
+  const action=name=>window.dispatchEvent(new CustomEvent('game:mobile-action',{detail:{action:name}}));
+  const move=e=>{if(pointer.current!==e.pointerId)return;const max=43,dx=e.clientX-origin.current.x,dy=e.clientY-origin.current.y,len=Math.hypot(dx,dy),scale=len>max?max/len:1;pad.current?.style.setProperty('--stick-x',`${dx*scale}px`);pad.current?.style.setProperty('--stick-y',`${dy*scale}px`);sendMove(dx*scale/max,dy*scale/max);};
+  const start=e=>{e.preventDefault();e.stopPropagation();pointer.current=e.pointerId;origin.current={x:e.clientX,y:e.clientY};pad.current?.setPointerCapture(e.pointerId);move(e);};
+  const end=e=>{e.preventDefault();e.stopPropagation();if(pointer.current!==e.pointerId)return;pointer.current=null;pad.current?.releasePointerCapture?.(e.pointerId);pad.current?.style.setProperty('--stick-x','0px');pad.current?.style.setProperty('--stick-y','0px');sendMove(0,0);};
+  const press=name=>e=>{e.preventDefault();e.stopPropagation();action(name);};
+  return <div className="mobile-controls pointer-events-none absolute inset-0 z-20 select-none" aria-label="Controles de toque">
+    <div ref={pad} className="mobile-joystick pointer-events-auto absolute bottom-5 left-4 grid h-[116px] w-[116px] touch-none place-items-center rounded-full border border-white/30 bg-slate-950/40 shadow-[0_5px_24px_#0009] backdrop-blur-sm" onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
+      <div className="pointer-events-none absolute inset-3 rounded-full border border-white/10"/><div className="mobile-stick pointer-events-none z-10 grid h-12 w-12 place-items-center rounded-full border border-white/40 bg-gradient-to-br from-slate-100/70 to-slate-400/40 text-xl text-white shadow-lg">✦</div><span className="pointer-events-none absolute bottom-1 text-[8px] font-bold uppercase tracking-widest text-white/60">Mover</span>
+    </div>
+    <div className="pointer-events-auto absolute bottom-5 right-3 grid grid-cols-3 items-end gap-2 touch-none">
+      <button className="mobile-action col-start-2" onPointerDown={press('Q')}>Q</button><button className="mobile-action mobile-action-small col-start-3 row-start-1" aria-label="Atacar" onPointerDown={press('attack')}>⚔</button>
+      <button className="mobile-action col-start-1 row-start-2" onPointerDown={press('E')}>E</button><button className="mobile-action col-start-2 row-start-2" onPointerDown={press('R')}>R</button><button className="mobile-action col-start-3 row-start-2" onPointerDown={press('F')}>F</button>
+      <button className="mobile-action mobile-action-small col-start-3 row-start-3" aria-label="Interagir ou coletar" onPointerDown={press('interact')}>✋</button>
+    </div>
+  </div>;
+}
 
 function Customizer({ app, onChange, onClose }) {
   return (
@@ -34,7 +55,7 @@ function Customizer({ app, onChange, onClose }) {
   );
 }
 
-function Login({ onDone }) {
+function Login({ onDone,isMobile=false }) {
   const [name, setName] = useState(''), [pw, setPw] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   useEffect(() => {
     const onConnectError = () => { setBusy(false); setErr('Não foi possível conectar ao servidor. Tente novamente.'); };
@@ -55,7 +76,7 @@ function Login({ onDone }) {
     <div className={`${pe} absolute inset-0 grid place-items-center bg-black/70`}>
       <form onSubmit={submit} className="w-80 rounded-xl border border-amber-500/40 bg-slate-900 p-6 text-slate-100 shadow-2xl">
         <h1 className="mb-1 text-center text-2xl font-bold text-amber-300">🐺 LokoLobo Brazil</h1>
-        <p className="mb-4 text-center text-xs text-slate-400">WASD/Setas mover • Q E R F poderes • ESPAÇO golpear • Enter chat • F2 RC</p>
+        <p className="mb-4 text-center text-xs text-slate-400">{isMobile?'Controles de toque para mover, usar poderes e interagir':'WASD/Setas mover • Q E R F poderes • ESPAÇO golpear • Enter chat • F2 RC'}</p>
         <input autoFocus value={name} onChange={e => setName(e.target.value)} placeholder="Nome (3–14 letras)" className="mb-2 w-full rounded bg-slate-800 px-3 py-2 outline-none ring-1 ring-slate-600 focus:ring-amber-400" />
         <input type="password" value={pw} onChange={e => setPw(e.target.value)} placeholder="Senha (opcional; staff obrigatória)" className="mb-3 w-full rounded bg-slate-800 px-3 py-2 outline-none ring-1 ring-slate-600 focus:ring-amber-400" />
         {err && <div className="mb-2 text-sm text-red-400">{err}</div>}
@@ -67,6 +88,7 @@ function Login({ onDone }) {
 
 function GameApp() {
   const [logged, setLogged] = useState(false), [me, setMe] = useState({}), [mapName, setMapName] = useState(''), [mapId, setMapId] = useState('overworld');
+  const [isMobile,setIsMobile]=useState(()=>mobileQuery());
   const [chat, setChat] = useState([]), [banner, setBanner] = useState(null), [toast, setToast] = useState(null);
   const [rc, setRc] = useState(false), [custom, setCustom] = useState(false), [app, setApp] = useState(defaultAppearance()), [worldModal,setWorldModal]=useState(''),[npcDialog,setNpcDialog]=useState(null);
   const [loginMsg, setLoginMsg] = useState(''), input = useRef(null), role = useRef('player');
@@ -75,6 +97,7 @@ function GameApp() {
   const openRC = () => socket.emit('rc:open');
 
   useEffect(() => {
+    const checkMobile=()=>setIsMobile(mobileQuery());window.addEventListener('resize',checkMobile);const coarse=window.matchMedia('(pointer: coarse)');coarse.addEventListener?.('change',checkMobile);
     const h = {
       'map:state': s => { setNpcDialog(null);setMe(m => ({ ...m, ...s.you })); setApp(s.you.app); setMapId(s.mapId); setMapName(buildMap(s.mapId).name); },
       'you:update': u => {setMe(m => ({ ...m, ...u }));if(u.appearance)setApp(u.appearance);},
@@ -100,7 +123,7 @@ function GameApp() {
       else if (e.key === 'Escape') document.activeElement?.blur?.();
     };
     window.addEventListener('keydown', key);
-    return () => { Object.entries(h).forEach(([e, f]) => socket.off(e, f)); window.removeEventListener('keydown', key); };
+    return () => { Object.entries(h).forEach(([e, f]) => socket.off(e, f)); window.removeEventListener('keydown', key);window.removeEventListener('resize',checkMobile);coarse.removeEventListener?.('change',checkMobile); };
   }, []);
 
   const send = e => {
@@ -117,14 +140,15 @@ function GameApp() {
     <div className="absolute inset-0 text-slate-100">
       {logged && (
         <>
-          <GameHUD player={me} mapName={mapName} mapId={mapId} onOpenLore={()=>setWorldModal('lore')} onOpenShop={()=>setWorldModal('shop')}/>
+          <GameHUD player={me} mapName={mapName} mapId={mapId} isMobile={isMobile} onOpenLore={()=>setWorldModal('lore')} onOpenShop={()=>setWorldModal('shop')}/>
+          {isMobile&&<MobileControls/>}
           <div className={`${pe} absolute right-3 top-3 flex gap-2 text-xs`}>
             <button onClick={() => setCustom(v => !v)} className="rounded bg-slate-800/90 px-3 py-1 ring-1 ring-slate-600 hover:bg-slate-700">👕 Aparência</button>
             {me.role === 'staff' && <button onClick={openRC} className="rounded bg-amber-600/90 px-3 py-1 font-bold text-slate-900 hover:bg-amber-500">RC (F2)</button>}
           </div>
           {custom && <Customizer app={app} onChange={a => { setApp(a); socket.emit('appearance', a); }} onClose={() => setCustom(false)} />}
-          <div className="absolute bottom-3 left-3 w-96 max-w-[90vw] text-xs">
-            <div className="mb-1 max-h-40 overflow-hidden rounded bg-black/40 p-1.5 [text-shadow:0_1px_2px_#000]">
+          <div className={`absolute ${isMobile?'bottom-[132px] left-3 w-[min(58vw,20rem)]':'bottom-3 left-3 w-96 max-w-[90vw]'} text-xs`}>
+            <div className={`mb-1 overflow-hidden rounded bg-black/40 p-1.5 [text-shadow:0_1px_2px_#000] ${isMobile?'max-h-16':'max-h-40'}`}>
               {chat.slice(-8).map((c, i) => <div key={i}><b className="text-amber-200">{c.name}:</b> {c.text}</div>)}
             </div>
             <input ref={input} data-game-text-input onKeyDown={e=>{e.stopPropagation();send(e);}} maxLength={120} placeholder="Enter para falar • /e wave|heart|lol|angry|sleep • /rc" className={`${pe} w-full rounded bg-slate-900/90 px-2 py-1.5 outline-none ring-1 ring-slate-600 focus:ring-amber-400`} />
@@ -139,7 +163,7 @@ function GameApp() {
       )}
       {!logged && (<>
         {loginMsg && <div className="absolute inset-x-0 top-6 z-10 mx-auto w-fit rounded bg-red-900 px-4 py-2 text-sm">{loginMsg}</div>}
-        <Login onDone={() => { setLoginMsg(''); setLogged(true); }} />
+        <Login isMobile={isMobile} onDone={() => { setLoginMsg(''); setLogged(true); }} />
       </>)}
     </div>
   );
@@ -148,4 +172,3 @@ function GameApp() {
 export default function App() {
   return <GameApp/>;
 }
-

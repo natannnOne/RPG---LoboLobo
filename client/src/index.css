@@ -9,4 +9,9 @@ body{background:radial-gradient(ellipse at 50% 25%,#23333c 0%,#111a22 52%,#070b1
 canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;filter:saturate(1.08) contrast(1.025)}
 button,input,select,textarea{font:inherit}
 ::selection{background:#b39b60;color:#101722}
-
+.mobile-joystick{--stick-x:0px;--stick-y:0px;touch-action:none}
+.mobile-stick{transform:translate(var(--stick-x),var(--stick-y));transition:transform 45ms linear}
+.mobile-action{width:54px;height:54px;touch-action:none;border:1px solid #ffffff50;border-radius:18px;background:linear-gradient(145deg,#172631ed,#090d14f2);box-shadow:0 5px 20px #0009,inset 0 0 14px #ffffff10;color:#f5ead5;font-weight:900;font-size:19px;text-shadow:0 1px 4px #000;user-select:none;-webkit-user-select:none}
+.mobile-action:active{transform:scale(.93);border-color:#f5cf83;background:linear-gradient(145deg,#5b4325,#171019)}
+.mobile-action-small{width:42px;height:42px;margin-left:auto;border-radius:50%;font-size:17px;background:linear-gradient(145deg,#76352b,#25151a)}
+@media (pointer:coarse){html,body{overscroll-behavior:none;touch-action:manipulation}canvas{touch-action:none}.mobile-controls{padding-bottom:env(safe-area-inset-bottom)}}

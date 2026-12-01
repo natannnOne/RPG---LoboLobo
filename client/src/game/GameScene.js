@@ -19,6 +19,19 @@ export default class GameScene extends Phaser.Scene {
     makeWizardSprite(this);
     this.avatars = new Map(); this.monsters=new Map(); this.me = null; this.map = null; this.world = []; this.canopies = []; this.lights = []; this.speed = BASE_SPEED;
     this.lastSend = 0; this.lastSent = null; this.dustT = 0; this.classTrailT=0;
+    this.touchMove={x:0,y:0};
+    this.mobileMoveHandler=e=>{this.touchMove={x:Math.max(-1,Math.min(1,Number(e.detail?.x)||0)),y:Math.max(-1,Math.min(1,Number(e.detail?.y)||0))};};
+    this.mobileActionHandler=e=>{
+      if(!this.me)return;const action=e.detail?.action,p=this.me;
+      if(['Q','E','R','F'].includes(action)){const v={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[p.dir]||[0,1];socket.emit('skill:cast',{key:action,aim:{x:p.x+v[0]*120,y:p.y+v[1]*120}});}
+      else if(action==='attack'&&p.slashT<0){p.slash();socket.emit('attack');}
+      else if(action==='interact'){
+        const nearest=Object.values(NPCS).filter(n=>n.map===this.map?.id).map(n=>({n,d:Math.hypot(p.x-(n.x*TILE+8),p.y-(n.y*TILE+8))})).sort((a,b)=>a.d-b.d)[0];
+        if(nearest&&nearest.d<=54)socket.emit('npc:interact',nearest.n.id);else socket.emit('resource:gather');
+      }
+    };
+    window.addEventListener('game:mobile-move',this.mobileMoveHandler);window.addEventListener('game:mobile-action',this.mobileActionHandler);
+    this.events.once('shutdown',()=>{window.removeEventListener('game:mobile-move',this.mobileMoveHandler);window.removeEventListener('game:mobile-action',this.mobileActionHandler);});
 
     const kb = this.input.keyboard; kb.disableGlobalCapture();             // não bloqueia digitação no chat (HTML)
     this.k = kb.addKeys({ up: 'W', down: 'S', left: 'A', right: 'D', up2: 'UP', down2: 'DOWN', left2: 'LEFT', right2: 'RIGHT', atk: 'SPACE', atk2: 'J', push: 'C', q:'Q',e:'E',r:'R',f:'F' });
@@ -269,8 +282,8 @@ export default class GameScene extends Phaser.Scene {
 
     // Entrada + movimento com predição local (deslizamento por eixo nas colisões)
     const free = !typing();
-    let dx = free ? (k.right.isDown || k.right2.isDown) - (k.left.isDown || k.left2.isDown) : 0;
-    let dy = free ? (k.down.isDown || k.down2.isDown) - (k.up.isDown || k.up2.isDown) : 0;
+    let dx = free ? Phaser.Math.Clamp((k.right.isDown || k.right2.isDown ? 1 : 0) - (k.left.isDown || k.left2.isDown ? 1 : 0)+this.touchMove.x,-1,1) : 0;
+    let dy = free ? Phaser.Math.Clamp((k.down.isDown || k.down2.isDown ? 1 : 0) - (k.up.isDown || k.up2.isDown ? 1 : 0)+this.touchMove.y,-1,1) : 0;
     if(free){const eDown=Phaser.Input.Keyboard.JustDown(k.e),nearNpc=Object.values(NPCS).filter(n=>n.map===map.id).map(n=>({n,d:Math.hypot(me.x-(n.x*TILE+8),me.y-(n.y*TILE+8))})).sort((a,b)=>a.d-b.d)[0],handledNpc=eDown&&nearNpc&&nearNpc.d<=48;if(handledNpc)socket.emit('npc:interact',nearNpc.n.id);for(const key of ['Q','E','R','F']){const pressed=key==='E'?(eDown&&!handledNpc):Phaser.Input.Keyboard.JustDown(k[key.toLowerCase()]);if(pressed){const pointer=this.input.activePointer,world=pointer.positionToCamera(this.cameras.main);socket.emit('skill:cast',{key,aim:{x:world.x,y:world.y}});}}}
     if (free && (Phaser.Input.Keyboard.JustDown(k.atk) || Phaser.Input.Keyboard.JustDown(k.atk2)) && me.slashT < 0) { me.slash(); socket.emit('attack'); }
     let moved = false;
@@ -322,4 +335,3 @@ export default class GameScene extends Phaser.Scene {
     for (const l of this.lights) if (Math.abs(l.x - this.me.x) < W && Math.abs(l.y - this.me.y) < H) carve(l.x, l.y, l.r);
   }
 }
-
