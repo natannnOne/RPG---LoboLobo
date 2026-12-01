@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { socket } from './net.js';
 import { buildMap } from '@shared/world.js';
 import { getClass } from '@shared/umbandaClasses.js';
-import { LIMITS, SKINS, HAIRS, TUNICS, HATS, SWORDS, SHIELDS, randomAppearance, defaultAppearance } from '@shared/appearance.js';
+import { LIMITS, SKINS, HAIRS, TUNICS, HATS, SWORDS, SHIELDS, ORIXA_SKINS, randomAppearance, defaultAppearance } from '@shared/appearance.js';
 import RCPanel from './ui/RCPanel.jsx';
 import GameHUD from './ui/GameHUD.jsx';
 import QuestAndLoreModal from './ui/QuestAndLoreModal.jsx';
@@ -37,7 +37,7 @@ function MobileControls({player}) {
 
 function Customizer({ app, onChange, onClose }) {
   return (
-    <div className={`${pe} absolute right-3 top-14 w-64 rounded-lg border border-slate-600 bg-slate-900/95 p-3 text-xs text-slate-100 shadow-2xl`}>
+    <div className={`${pe} absolute right-3 top-14 max-h-[82vh] w-[min(18rem,calc(100vw-1.5rem))] overflow-y-auto rounded-lg border border-slate-600 bg-slate-900/95 p-3 text-xs text-slate-100 shadow-2xl`}>
       <div className="mb-2 flex items-center justify-between font-bold"><span>Aparência (Paper Doll)</span><button onClick={onClose} className="px-1 hover:text-red-400">✕</button></div>
       {Object.entries(LABELS).map(([k, [label, show]]) => (
         <div key={k} className="mb-1 flex items-center gap-2">
@@ -52,6 +52,11 @@ function Customizer({ app, onChange, onClose }) {
         <button className="rounded bg-slate-700 px-2 hover:bg-slate-600" onClick={() => onChange({ ...app, outfit: app.outfit === 1 ? 0 : 1 })}>‹</button>
         <span className="flex flex-1 items-center justify-center gap-1">{app.outfit === 1 ? 'Mago Viajante' : 'Paper Doll'}</span>
         <button className="rounded bg-slate-700 px-2 hover:bg-slate-600" onClick={() => onChange({ ...app, outfit: app.outfit === 1 ? 0 : 1 })}>›</button>
+      </div>
+      <div className="mt-3 border-t border-white/10 pt-3">
+        <div className="mb-1 flex items-center justify-between"><b className="text-[10px] uppercase tracking-widest text-amber-200">Trajes inspirados nos Orixás</b><button className="text-[9px] text-slate-400 hover:text-white" onClick={()=>onChange({...app,orixaSkin:null})}>Visual do arquétipo</button></div>
+        <p className="mb-2 text-[9px] leading-relaxed text-slate-400">Visuais de fantasia em homenagem às cores e forças dos Orixás.</p>
+        <div className="grid grid-cols-2 gap-1.5">{Object.entries(ORIXA_SKINS).map(([id,look])=><button key={id} onClick={()=>onChange({...app,...look.appearance})} className={`flex min-w-0 items-center gap-2 rounded-lg border p-1.5 text-left transition hover:bg-white/10 ${app.orixaSkin===id?'border-amber-200/70 bg-amber-200/10':'border-white/10 bg-white/[.03]'}`}><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-base" style={{color:look.color,background:`${look.color}20`,boxShadow:`inset 0 0 0 1px ${look.color}55`}}>{look.icon}</span><span className="min-w-0"><b className="block truncate text-[10px]" style={{color:look.color}}>{look.name}</b><small className="block truncate text-[8px] text-slate-400">{look.caption}</small></span></button>)}</div>
       </div>
       <button className="mt-2 w-full rounded bg-indigo-600 py-1 hover:bg-indigo-500" onClick={() => onChange(randomAppearance())}>🎲 Aleatório</button>
     </div>
@@ -175,3 +180,4 @@ function GameApp() {
 export default function App() {
   return <GameApp/>;
 }
+
