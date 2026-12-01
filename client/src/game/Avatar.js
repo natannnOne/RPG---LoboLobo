@@ -38,7 +38,7 @@ export class Avatar {
   }
   setGear(gear){this.gear=gear||{};if(this.app)this.setAppearance(this.app);}
   setClass(id) {
-    this.aura?.destroy(); this.classId=id; const c=getClass(id);
+    this.aura?.destroy();this.classRing?.destroy(); this.classId=id; const c=getClass(id);
     if(this.app)this.setAppearance(this.app);
     this.aura=this.scene.add.ellipse(this.x,this.y-2,25,8,Phaser.Display.Color.HexStringToColor(c.color).color,0.22).setStrokeStyle(1,c.color,0.65).setDepth(0);
     this.scene.tweens.add({targets:this.aura,scaleX:1.32,scaleY:1.18,alpha:.46,duration:850,yoyo:true,repeat:-1});
