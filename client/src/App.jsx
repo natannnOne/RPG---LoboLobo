@@ -24,10 +24,10 @@ function MobileControls({player}) {
   const end=e=>{e.preventDefault();e.stopPropagation();if(pointer.current!==e.pointerId)return;pointer.current=null;pad.current?.releasePointerCapture?.(e.pointerId);pad.current?.style.setProperty('--stick-x','0px');pad.current?.style.setProperty('--stick-y','0px');sendMove(0,0);};
   const press=name=>e=>{e.preventDefault();e.stopPropagation();action(name);};
   return <div className="mobile-controls pointer-events-none absolute inset-0 z-20 select-none" aria-label="Controles de toque">
-    <div ref={pad} className="mobile-joystick pointer-events-auto absolute bottom-5 left-4 grid h-[116px] w-[116px] touch-none place-items-center rounded-full border border-white/30 bg-slate-950/40 shadow-[0_5px_24px_#0009] backdrop-blur-sm" onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
+    <div ref={pad} className="mobile-joystick pointer-events-auto absolute bottom-4 left-3 grid h-[104px] w-[104px] touch-none place-items-center rounded-full border border-white/25 bg-slate-950/45 shadow-lg backdrop-blur-sm" onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
       <div className="pointer-events-none absolute inset-3 rounded-full border border-white/10"/><div className="mobile-stick pointer-events-none z-10 grid h-12 w-12 place-items-center rounded-full border border-white/40 bg-gradient-to-br from-slate-100/70 to-slate-400/40 text-xl text-white shadow-lg">✦</div><span className="pointer-events-none absolute bottom-1 text-[8px] font-bold uppercase tracking-widest text-white/60">Mover</span>
     </div>
-    <div className="pointer-events-auto absolute bottom-5 right-3 grid grid-cols-3 items-end gap-2 touch-none">
+    <div className="pointer-events-auto absolute bottom-4 right-2 grid grid-cols-3 items-end gap-1 touch-none">
       {skillButton('Q')}<button className="mobile-action mobile-action-small col-start-3 row-start-1" aria-label="Atacar" onPointerDown={press('attack')}>⚔</button>
       {skillButton('E')}{skillButton('R')}{skillButton('F')}
       <button className="mobile-action mobile-action-small col-start-3 row-start-3" aria-label="Interagir ou coletar" onPointerDown={press('interact')}>✋</button>
@@ -150,19 +150,19 @@ function GameApp() {
         <>
           <GameHUD player={me} mapName={mapName} mapId={mapId} isMobile={isMobile} onOpenLore={()=>setWorldModal('lore')} onOpenShop={()=>setWorldModal('shop')}/>
           {isMobile&&<MobileControls player={me}/>}
-          <div className={`${pe} absolute right-3 top-3 flex gap-2 text-xs`}>
-            <button onClick={() => setCustom(v => !v)} className="rounded bg-slate-800/90 px-3 py-1 ring-1 ring-slate-600 hover:bg-slate-700">👕 Aparência</button>
-            {me.role === 'staff' && <button onClick={openRC} className="rounded bg-amber-600/90 px-3 py-1 font-bold text-slate-900 hover:bg-amber-500">RC (F2)</button>}
+          <div className={`${pe} absolute ${isMobile?'right-2 top-2 gap-1':'right-3 top-3 gap-2'} flex text-xs`}>
+            <button onClick={() => setCustom(v => !v)} className={`rounded-lg bg-slate-950/75 ring-1 ring-white/15 backdrop-blur ${isMobile?'px-2 py-1.5 text-[10px]':'px-3 py-1 hover:bg-slate-700'}`}>👕{isMobile?'':' Aparência'}</button>
+            {me.role === 'staff' && <button onClick={openRC} className={`rounded-lg bg-amber-500/90 font-bold text-slate-950 ${isMobile?'px-2 py-1.5 text-[10px]':'px-3 py-1 hover:bg-amber-500'}`}>{isMobile?'RC':'RC (F2)'}</button>}
           </div>
           {custom && <Customizer app={app} onChange={a => { setApp(a); socket.emit('appearance', a); }} onClose={() => setCustom(false)} />}
-          <div className={`absolute ${isMobile?'bottom-[132px] left-3 w-[min(58vw,20rem)]':'bottom-3 left-3 w-96 max-w-[90vw]'} text-xs`}>
-            <div className={`mb-1 overflow-hidden rounded bg-black/40 p-1.5 [text-shadow:0_1px_2px_#000] ${isMobile?'max-h-16':'max-h-40'}`}>
+          <div className={`absolute ${isMobile?'bottom-[112px] left-2 w-[min(52vw,17rem)]':'bottom-3 left-3 w-96 max-w-[90vw]'} text-xs`}>
+            <div className={`mb-1 overflow-hidden rounded bg-black/45 p-1.5 [text-shadow:0_1px_2px_#000] ${isMobile?'max-h-14 text-[10px]':'max-h-40'}`}>
               {chat.slice(-8).map((c, i) => <div key={i}><b className="text-amber-200">{c.name}:</b> {c.text}</div>)}
             </div>
             <input ref={input} data-game-text-input onKeyDown={e=>{e.stopPropagation();send(e);}} maxLength={120} placeholder="Enter para falar • /e wave|heart|lol|angry|sleep • /rc" className={`${pe} w-full rounded bg-slate-900/90 px-2 py-1.5 outline-none ring-1 ring-slate-600 focus:ring-amber-400`} />
           </div>
           {banner && <div className="absolute inset-x-0 top-16 mx-auto w-fit max-w-[80vw] animate-pulse rounded-lg border-2 border-amber-400 bg-black/80 px-6 py-3 text-center text-lg font-bold text-amber-300 shadow-2xl">📢 {banner.text}<div className="text-xs font-normal text-slate-400">— {banner.from}</div></div>}
-          {toast && <div className={`absolute bottom-24 left-1/2 -translate-x-1/2 rounded px-4 py-2 text-sm ${toast.kind === 'warn' ? 'bg-red-900/90' : 'bg-slate-800/90'}`}>{toast.text}</div>}
+          {toast && <div className={`absolute ${isMobile?'bottom-[11.5rem] max-w-[82vw] text-center text-xs':'bottom-24 text-sm'} left-1/2 z-50 -translate-x-1/2 rounded-lg px-3 py-2 shadow-xl ${toast.kind === 'warn' ? 'bg-red-900/90' : 'bg-slate-800/90'}`}>{toast.text}</div>}
           {rc && <RCPanel onClose={() => setRc(false)} />}
           {worldModal==='lore'&&<QuestAndLoreModal player={me} onClose={()=>setWorldModal('')}/>}
           {worldModal==='shop'&&<ShopModal player={me} onClose={()=>setWorldModal('')}/>}
