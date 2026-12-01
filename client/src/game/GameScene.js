@@ -80,7 +80,7 @@ export default class GameScene extends Phaser.Scene {
     on('monsters:snap',list=>this.syncMonsters(list));
     on('monster:death',({id,boss})=>{const m=this.monsters.get(id);if(m){const count=boss?54:18,puff=this.add.particles(0,0,'t_spark',{speed:{min:boss?28:18,max:boss?130:58},lifespan:boss?950:520,quantity:count,scale:{start:boss?2.5:1.5,end:0},tint:boss?0xffd785:0xffd785,blendMode:Phaser.BlendModes.ADD});puff.explode(count,m.x,m.y);this.time.delayedCall(boss?980:550,()=>puff.destroy());if(boss)this.cameras.main.shake(420,.008);m.container.destroy();this.monsters.delete(id);}});
     on('you:correct', ({ x, y }) => this.me?.tp(x, y));
-    on('you:update', u => { if (u.speed) this.speedMult = u.speed;if(u.gear)this.me?.setGear(u.gear); if(u.noClip!==undefined)this.noClip=!!u.noClip;if(u.speedBuffUntil)this.speedBuffUntil=u.speedBuffUntil;if(u.slowUntil!==undefined)this.slowUntil=u.slowUntil;if(u.mountId!==undefined)this.me?.setMount(u.mountId); });
+    on('you:update', u => { if (u.speed) this.speedMult = u.speed;if(u.classId)this.me?.setClass(u.classId);if(u.gear)this.me?.setGear(u.gear); if(u.noClip!==undefined)this.noClip=!!u.noClip;if(u.speedBuffUntil)this.speedBuffUntil=u.speedBuffUntil;if(u.slowUntil!==undefined)this.slowUntil=u.slowUntil;if(u.mountId!==undefined)this.me?.setMount(u.mountId); });
     on('emote:local', e => this.me?.say(EMOTES[e], 2200));
   }
 
