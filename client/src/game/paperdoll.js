@@ -86,7 +86,7 @@ function classRobe(c,d,f,a){
   if(a.classId==='ere'){px(c,'#8bd9e9',x+1,y+1,2,2);px(c,'#f8da79',x+w-3,y+1,2,2);px(c,'#a9e88e',cx-1,y+6,3,1);}
 }
 function classRegalia(c,d,f,a){
-  const cls=getClass(a.classId),col=cls.color,hi=cls.palette?.[1]||'#fff0c2',y=3+bobOf(f);
+  const cls=getClass(a.classId),themes={oxala:['#e9efff','#d4b85e'],ogum:['#5689e8','#e5d18f'],oxossi:['#48b873','#c8e982'],iansa:['#ed785d','#f7d08a'],xango:['#bf7852','#f4d27c'],iemanja:['#77c9ef','#f5f2e5'],nana:['#a98bd5','#e5d3f3']},[col,hi]=themes[a.classId]||[cls.color,cls.palette?.[1]||'#fff0c2'],y=3+bobOf(f);
   if(['oxala','pretoVelho','iemanja','nana','marinheiro'].includes(a.classId)){
     px(c,'#342d39',cx-6,y-2,12,4);px(c,col,cx-5,y-2,10,3);px(c,hi,cx-4,y-2,8,1);
     if(d==='down'){px(c,col,cx-6,y+1,3,2);px(c,col,cx+3,y+1,3,2);}
