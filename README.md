@@ -1,5 +1,12 @@
 # ⚔ Graalia Online — protótipo MMORPG 2D (estilo Graal Classic)
 
+## 🎮 Jogar agora
+
+[▶ ABRIR LOBOLOBO BRAZIL](https://lokolobo-brazil-production.up.railway.app)
+
+> Clique no botão para abrir a versão online do jogo. No celular, os controles de toque aparecem automaticamente.
+
+
 Node.js + Socket.io (servidor autoritativo) · Phaser 3 (cena do jogo) · React + Tailwind (HUD / Painel RC).
 **Nenhum asset externo**: toda a pixel art (tiles, árvores, personagem em camadas, luz, partículas) é gerada por código.
 
