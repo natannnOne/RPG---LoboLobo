@@ -253,6 +253,7 @@ io.on('connection', sock => {
     const map = buildMap(p.map);
     const slow=p.slowUntil>Date.now()?0.62:1, nature=classSpeed(p,nx,ny);
     if (Math.hypot(nx - p.x, ny - p.y) > BASE_SPEED * nature * p.speedMult * slow * dt * 1.4 + 6 || (!p.noClip&&collides(map, nx, ny))) return sock.emit('you:correct', { x: p.x, y: p.y });
+    const previousX=p.x,previousY=p.y;
     p.x = nx; p.y = ny;
     if(p.shieldUntil&&p.shieldUntil<Date.now()&&p.shield){p.shield=0;p.sock.emit('you:update',{shield:0});}
     if(classFamily(p)==='caboclo'&&['overworld','mata'].includes(p.map)){const tx=Math.floor(nx/TILE),ty=Math.floor(ny/TILE),tile=map.ground[ty*map.w+tx];if([G.GRASS,G.GRASS2].includes(tile)&&Date.now()-p.lastPassiveHeal>3000){p.lastPassiveHeal=Date.now();heal(p,2,'heal');}}
@@ -262,7 +263,9 @@ io.on('connection', sock => {
     const w = map.warps.find(w => w.x === tx && w.y === ty);
     if (w && !p.jailed) {
       if(w.to==='presente'){p.sock.emit('toast',{text:'A Ilha dos Eventos só pode ser acessada por teleporte da Staff.',kind:'warn'});return;}
-      changeMap(p, w.to, w.tx * TILE + TILE / 2, w.ty * TILE + TILE / 2);
+      if(w.to==='house'&&p.map!=='house')p.interiorReturn={mapId:p.map,x:previousX,y:previousY};
+      if(p.map==='house'&&w.to==='overworld'&&p.interiorReturn){const dest=p.interiorReturn,mapId=MAP_IDS.includes(dest.mapId)&&dest.mapId!=='house'?dest.mapId:'overworld',map=buildMap(mapId),pos=nearestWalkable(map,dest.x,dest.y);p.interiorReturn=null;changeMap(p,mapId,pos.x,pos.y);}
+      else changeMap(p, w.to, w.tx * TILE + TILE / 2, w.ty * TILE + TILE / 2);
     }
   });
 
@@ -303,7 +306,7 @@ io.on('connection', sock => {
   sock.on('item:use',id=>{const p=players.get(sock.id),item=ITEMS[id];if(!p||!item||!p.inventory[id])return;if(item.use==='heal'){if(p.hp>=p.maxHp)return p.sock.emit('toast',{text:'Sua vitalidade já está cheia.',kind:'warn'});p.inventory[id]--;heal(p,item.value);youUpdate(p);}else if(item.use==='trade'){p.inventory[id]--;p.gralats+=item.value;youUpdate(p);}savePlayer(p);});
   sock.on('mount:toggle',id=>{const p=players.get(sock.id);if(!p||p.jailed)return;if(p.mountId===id)p.mountId=null;else if(MOUNTS[id]&&p.mounts.includes(id))p.mountId=id;else return p.sock.emit('toast',{text:'Essa montaria ainda não foi domada.',kind:'warn'});p.sock.emit('you:update',{mountId:p.mountId});toMap(p.map,'player:update',{id:p.id,mountId:p.mountId},{target:p});});
   sock.on('map:travel',id=>{const p=players.get(sock.id);if(!p||!BIOMES[id]||BIOMES[id].event||!BIOMES[p.map]||p.jailed)return;const target=buildMap(id);const s=target.spawn;changeMap(p,id,s.x,s.y);if(p.questId&&QUESTS[p.questId]?.target==='travel'&&id!== 'overworld'){p.questProgress=1;p.sock.emit('quest:update',{questId:id,questProgress:1});}log('travel',`${p.name} viajou para ${target.name}`);savePlayer(p);});
-  sock.on('map:return',()=>{const p=players.get(sock.id);if(!p||p.jailed)return;const s=spawnOf('overworld');const safe=nearestWalkable(buildMap('overworld'),s.x,s.y);if(p.map==='overworld')teleport(p,safe.x,safe.y);else changeMap(p,'overworld',safe.x,safe.y);p.sock.emit('toast',{text:'Você voltou à Ilha Principal.',kind:'success'});savePlayer(p);});
+  sock.on('map:return',()=>{const p=players.get(sock.id);if(!p||p.jailed)return;if(p.map==='house'&&p.interiorReturn){const dest=p.interiorReturn,mapId=MAP_IDS.includes(dest.mapId)&&dest.mapId!=='house'?dest.mapId:'overworld',map=buildMap(mapId),pos=nearestWalkable(map,dest.x,dest.y);p.interiorReturn=null;changeMap(p,mapId,pos.x,pos.y);p.sock.emit('toast',{text:'Você saiu do interior.',kind:'success'});savePlayer(p);return;}const s=spawnOf('overworld');const safe=nearestWalkable(buildMap('overworld'),s.x,s.y);if(p.map==='overworld')teleport(p,safe.x,safe.y);else changeMap(p,'overworld',safe.x,safe.y);p.sock.emit('toast',{text:'Você voltou à Ilha Principal.',kind:'success'});savePlayer(p);});
   const questStatus=(p,q)=>{if(!q)return'none';if(p.questId===q.id)return p.questProgress>=q.count?'ready':'active';if(p.questId)return'busy';if(q.daily?(p.dailyClaims[q.id]===Math.floor(Date.now()/86400000)):(p.completedQuests||[]).includes(q.id))return'completed';return'available';};
   const sendNpcDialog=(p,npc,text='')=>{const q=npc.questId?QUESTS[npc.questId]:null,status=questStatus(p,q),t=String(text||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();let message=npc.greeting;
     if(t){if(/miss|jornada|tarefa|ajud/.test(t)){message=q?`${q.description} ${q.objective}.`:`${npc.greeting} Posso conversar sobre caminhos, equipamentos e aventuras.`;}
