@@ -248,12 +248,12 @@ io.on('connection', sock => {
   // Movimento: o cliente prediz; o servidor valida velocidade + colisão e corrige se trapacear/dessincronizar.
   sock.on('move', m => {
     const p = players.get(sock.id); if (!p || !m) return;
+    if(p.doorTransition)return;
     const now = Date.now(), dt = Math.min((now - p.lastMove) / 1000, 0.5); p.lastMove = now;
     const nx = +m.x, ny = +m.y; if (!Number.isFinite(nx) || !Number.isFinite(ny)) return;
     const map = buildMap(p.map);
     const slow=p.slowUntil>Date.now()?0.62:1, nature=classSpeed(p,nx,ny);
     if (Math.hypot(nx - p.x, ny - p.y) > BASE_SPEED * nature * p.speedMult * slow * dt * 1.4 + 6 || (!p.noClip&&collides(map, nx, ny))) return sock.emit('you:correct', { x: p.x, y: p.y });
-    const previousX=p.x,previousY=p.y;
     p.x = nx; p.y = ny;
     if(p.shieldUntil&&p.shieldUntil<Date.now()&&p.shield){p.shield=0;p.sock.emit('you:update',{shield:0});}
     if(classFamily(p)==='caboclo'&&['overworld','mata'].includes(p.map)){const tx=Math.floor(nx/TILE),ty=Math.floor(ny/TILE),tile=map.ground[ty*map.w+tx];if([G.GRASS,G.GRASS2].includes(tile)&&Date.now()-p.lastPassiveHeal>3000){p.lastPassiveHeal=Date.now();heal(p,2,'heal');}}
@@ -261,12 +261,26 @@ io.on('connection', sock => {
     if (STATES.has(m.s)) p.state = m.s;
     const tx = Math.floor(nx / TILE), ty = Math.floor(ny / TILE);
     const w = map.warps.find(w => w.x === tx && w.y === ty);
-    if (w && !p.jailed) {
+    const enterableDoor=w&&(w.to==='house'||(p.map==='house'&&w.to==='overworld'));
+    if (w && !p.jailed && !enterableDoor) {
       if(w.to==='presente'){p.sock.emit('toast',{text:'A Ilha dos Eventos só pode ser acessada por teleporte da Staff.',kind:'warn'});return;}
-      if(w.to==='house'&&p.map!=='house')p.interiorReturn={mapId:p.map,x:previousX,y:previousY};
-      if(p.map==='house'&&w.to==='overworld'&&p.interiorReturn){const dest=p.interiorReturn,mapId=MAP_IDS.includes(dest.mapId)&&dest.mapId!=='house'?dest.mapId:'overworld',map=buildMap(mapId),pos=nearestWalkable(map,dest.x,dest.y);p.interiorReturn=null;changeMap(p,mapId,pos.x,pos.y);}
-      else changeMap(p, w.to, w.tx * TILE + TILE / 2, w.ty * TILE + TILE / 2);
+      changeMap(p, w.to, w.tx * TILE + TILE / 2, w.ty * TILE + TILE / 2);
     }
+  });
+
+  sock.on('door:use',()=>{
+    const p=players.get(sock.id);if(!p||p.jailed||p.doorTransition)return;
+    const map=buildMap(p.map),doors=map.warps.filter(w=>w.to==='house'||(p.map==='house'&&w.to==='overworld')).map(w=>({w,d:Math.hypot(p.x-(w.x*TILE+TILE/2),p.y-(w.y*TILE+TILE/2))})).sort((a,b)=>a.d-b.d),near=doors[0];
+    if(!near||near.d>34)return p.sock.emit('toast',{text:'Chegue até a soleira para usar a porta.',kind:'warn'});
+    const {w}=near,from=p.map;p.doorTransition=true;
+    if(w.to==='house'){const outside=nearestWalkable(map,w.x*TILE+TILE/2,(w.y+1)*TILE+TILE/2);p.interiorReturn={mapId:from,x:outside.x,y:outside.y};}
+    toMap(from,'door:opening',{x:w.x*TILE+TILE/2,y:w.y*TILE+TILE/2,to:w.to},{target:p});
+    setTimeout(()=>{
+      if(players.get(p.id)!==p||p.map!==from){p.doorTransition=false;return;}
+      if(from==='house'&&w.to==='overworld'&&p.interiorReturn){const dest=p.interiorReturn,mapId=MAP_IDS.includes(dest.mapId)&&dest.mapId!=='house'?dest.mapId:'overworld',target=buildMap(mapId),pos=nearestWalkable(target,dest.x,dest.y);p.interiorReturn=null;changeMap(p,mapId,pos.x,pos.y);}
+      else changeMap(p,w.to,w.tx*TILE+TILE/2,w.ty*TILE+TILE/2);
+      p.doorTransition=false;
+    },230);
   });
 
   sock.on('attack', () => {
