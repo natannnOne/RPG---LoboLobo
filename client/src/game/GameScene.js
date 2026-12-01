@@ -17,7 +17,7 @@ export default class GameScene extends Phaser.Scene {
   create() {
     makeTextures(this);
     makeWizardSprite(this);
-    this.avatars = new Map(); this.monsters=new Map(); this.me = null; this.map = null; this.world = []; this.canopies = []; this.lights = []; this.speed = BASE_SPEED;
+    this.avatars = new Map(); this.monsters=new Map(); this.me = null; this.map = null; this.world = []; this.canopies = []; this.lights = []; this.doorVisuals=new Map();this.doorPrompt=null;this.touchMode=navigator.maxTouchPoints>0||window.matchMedia('(pointer: coarse)').matches;this.speed = BASE_SPEED;
     this.lastSend = 0; this.lastSent = null; this.dustT = 0; this.classTrailT=0;
     this.touchMove={x:0,y:0};
     this.mobileMoveHandler=e=>{this.touchMove={x:Math.max(-1,Math.min(1,Number(e.detail?.x)||0)),y:Math.max(-1,Math.min(1,Number(e.detail?.y)||0))};};
@@ -26,8 +26,8 @@ export default class GameScene extends Phaser.Scene {
       if(['Q','E','R','F'].includes(action)){const v={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[p.dir]||[0,1];socket.emit('skill:cast',{key:action,aim:{x:p.x+v[0]*120,y:p.y+v[1]*120}});}
       else if(action==='attack'&&p.slashT<0){p.slash();socket.emit('attack');}
       else if(action==='interact'){
-        const nearest=Object.values(NPCS).filter(n=>n.map===this.map?.id).map(n=>({n,d:Math.hypot(p.x-(n.x*TILE+8),p.y-(n.y*TILE+8))})).sort((a,b)=>a.d-b.d)[0];
-        if(nearest&&nearest.d<=54)socket.emit('npc:interact',nearest.n.id);else socket.emit('resource:gather');
+        const door=this.nearestInteractiveDoor(),nearest=Object.values(NPCS).filter(n=>n.map===this.map?.id).map(n=>({n,d:Math.hypot(p.x-(n.x*TILE+8),p.y-(n.y*TILE+8))})).sort((a,b)=>a.d-b.d)[0];
+        if(door&&door.d<=34)socket.emit('door:use');else if(nearest&&nearest.d<=54)socket.emit('npc:interact',nearest.n.id);else socket.emit('resource:gather');
       }
     };
     window.addEventListener('game:mobile-move',this.mobileMoveHandler);window.addEventListener('game:mobile-action',this.mobileActionHandler);
@@ -74,6 +74,7 @@ export default class GameScene extends Phaser.Scene {
     on('hit', ({ id, dmg }) => { const a = this.avatars.get(id) ?? (this.me?.id === id ? this.me : null); a?.floatText('-' + dmg); if (a === this.me) this.cameras.main.shake(120, 0.004); });
     on('combat:number', ({id,value,kind})=>{const a=this.avatars.get(id)??(this.me?.id===id?this.me:null);const colors={heal:'#a9f58d',shield:'#9deaff',damage:'#ff7878',critical:'#ffd45f'};a?.floatText(String(value),colors[kind]||'#fff');});
     on('skill:fx',fx=>this.renderSkill(fx));
+    on('door:opening',fx=>this.openDoor(fx));
     on('boss:telegraph',fx=>this.renderBossTelegraph(fx));
     on('world:edit',edit=>this.applyWorldEdit(edit));
     on('monsters:snap',list=>this.syncMonsters(list));
@@ -97,7 +98,7 @@ export default class GameScene extends Phaser.Scene {
   }
   clearWorld() {
     this.npcVisuals.forEach(o=>{this.tweens.killTweensOf(o);o.destroy();});this.npcVisuals=[];
-    this.world.forEach(o => o.destroy()); this.world = []; this.canopies = []; this.lights = [];
+    this.world.forEach(o => {this.tweens.killTweensOf(o);o.destroy();}); this.world = []; this.canopies = []; this.lights = [];this.doorVisuals.clear();this.doorPrompt=null;
     this.monsters.forEach(m=>m.container.destroy());this.monsters.clear();
     this.avatars.forEach(a => a.destroy()); this.avatars.clear(); this.me?.destroy(); this.me = null;
   }
@@ -112,7 +113,7 @@ export default class GameScene extends Phaser.Scene {
     const {tx,ty,object}=edit;if(tx<0||ty<0||tx>=map.w||ty>=map.h)return;const i=ty*map.w+tx;map.objects[i]=object;map.collide[i]=([G.WATER,G.SKY].includes(map.ground[i])||[O.TREE,O.ROCK,O.TORCH,O.WALL,O.BUSH,O.CRYSTAL,O.CACTUS,O.ROOTS].includes(object))?1:0;
   }
   applyWorldEdit(edit){
-    if(!this.map)return;this.mutateWorldMap(edit);this.world.forEach(o=>o.destroy());this.world=[];this.canopies=[];this.lights=[];this.buildWorld(this.map);
+    if(!this.map)return;this.mutateWorldMap(edit);this.world.forEach(o=>{this.tweens.killTweensOf(o);o.destroy();});this.world=[];this.canopies=[];this.lights=[];this.doorVisuals.clear();this.doorPrompt=null;this.buildWorld(this.map);
   }
   editorWorldPoint(pointer){return pointer.positionToCamera(this.cameras.main);}
   editorPointerDown(pointer){
@@ -154,6 +155,17 @@ export default class GameScene extends Phaser.Scene {
     const d=this.editorDrag;if(!d)return;const p=this.editorWorldPoint(pointer),tx=Math.floor(p.x/TILE),ty=Math.floor(p.y/TILE),to=d.kind==='building'?{tx:tx-d.offset.x,ty:ty-d.offset.y}:{tx,ty};
     if((to.tx!==d.from.tx||to.ty!==d.from.ty)&&to.tx>=0&&to.ty>=0&&to.tx<this.map.w&&to.ty<this.map.h)socket.emit('rc:world:move',{mapId:this.map.id,kind:d.kind,id:d.id,from:d.from,to});
     this.editorDrag=null;this.editorCursor.clear();
+  }
+  nearestInteractiveDoor(){
+    if(!this.map||!this.me)return null;
+    return this.map.warps.filter(w=>w.to==='house'||(this.map.id==='house'&&w.to==='overworld')).map(w=>({w,d:Math.hypot(this.me.x-(w.x*TILE+TILE/2),this.me.y-(w.y*TILE+TILE/2))})).sort((a,b)=>a.d-b.d)[0]||null;
+  }
+  openDoor({x,y}){
+    const tile=`${Math.floor(x/TILE)},${Math.floor(y/TILE)}`,door=this.doorVisuals.get(tile);if(!door)return;
+    this.tweens.killTweensOf(door.leaf);this.tweens.killTweensOf(door.glow);
+    door.glow.setAlpha(.9).setScale(.72);this.tweens.add({targets:door.leaf,angle:-68,duration:165,ease:'Cubic.Out',yoyo:true,hold:360,onComplete:()=>door.leaf.setAngle(0)});
+    this.tweens.add({targets:door.glow,alpha:0,scale:.22,duration:680,ease:'Sine.Out',onComplete:()=>door.glow.setAlpha(.16).setScale(.3)});
+    const burst=this.add.particles(0,0,'t_spark',{speed:{min:10,max:36},lifespan:340,quantity:10,scale:{start:.8,end:0},alpha:{start:.8,end:0},tint:door.tint,blendMode:Phaser.BlendModes.ADD});burst.explode(10,x,y-12);this.time.delayedCall(380,()=>burst.destroy());
   }
   buildWorld(map) {
     this.groundKey = buildGround(this, map);
@@ -205,6 +217,23 @@ export default class GameScene extends Phaser.Scene {
       if(['shop','inn','smith'].includes(b.type)){
         const tag=add(this.add.text(x,y-height*.56,b.type==='shop'?'MERCADO':b.type==='inn'?'ESTALAGEM':'FERREIRO',{fontFamily:'monospace',fontSize:'8px',fontStyle:'bold',color:'#fff1c5',stroke:'#38271f',strokeThickness:3}).setOrigin(.5).setDepth(y+9));
       }
+    }
+    // Soleiras legíveis e com luz acolhedora: o mesmo detalhe serve às fachadas e à saída interna.
+    for(const w of map.warps.filter(w=>w.to==='house'||(map.id==='house'&&w.to==='overworld'))){
+      const x=w.x*TILE+8,y=w.y*TILE+8,key=`${w.x},${w.y}`,tint=map.id==='house'?0x9bd8df:0xffd47b,depth=y+20;
+      const glow=add(this.add.ellipse(x,y+2,28,10,tint,.15).setStrokeStyle(1,tint,.48).setDepth(depth));
+      const step=add(this.add.rectangle(x,y+9,24,5,0x47362a,.95).setStrokeStyle(1,0xd3ae70,.9).setDepth(depth+1));
+      const frame=add(this.add.rectangle(x,y-4,17,25,0x29221f,.98).setStrokeStyle(2,0xd7b773,.95).setDepth(depth+2).setInteractive());
+      frame.on('pointerdown',()=>socket.emit('door:use'));
+      add(this.add.rectangle(x,y-4,11,19,0x111820,.95).setDepth(depth+3));
+      const leaf=add(this.add.rectangle(x-2,y-3,9,17,0x845536,1).setStrokeStyle(1,0xe2bd78,.9).setOrigin(0,0.5).setDepth(depth+4));
+      add(this.add.rectangle(x-1,y-3,1,13,0xb88752,.85).setDepth(depth+5));
+      add(this.add.circle(x+4,y-2,1.5,0xffe19a,1).setDepth(depth+6));
+      const lantern=add(this.add.image(x-13,y-13,'t_flame').setTint(tint).setScale(.65).setDepth(depth+5));
+      this.tweens.add({targets:glow,alpha:{from:.1,to:.28},scaleX:{from:.9,to:1.14},duration:900,yoyo:true,repeat:-1});
+      this.tweens.add({targets:lantern,alpha:{from:.65,to:1},scaleY:{from:.58,to:.76},duration:260,yoyo:true,repeat:-1});
+      const label=add(this.add.text(x,y-29,map.id==='house'?'SAIR':'ENTRAR',{fontFamily:'monospace',fontSize:'7px',fontStyle:'bold',color:'#fff4cf',stroke:'#1b201b',strokeThickness:3,backgroundColor:'#16211dcc',padding:{x:3,y:2}}).setOrigin(.5,1).setDepth(depth+8).setAlpha(.75));
+      this.doorVisuals.set(key,{leaf,glow,tint,label,lantern});
     }
   }
   buildNPCs(mapId){
@@ -285,7 +314,7 @@ export default class GameScene extends Phaser.Scene {
     const free = !typing();
     let dx = free ? Phaser.Math.Clamp((k.right.isDown || k.right2.isDown ? 1 : 0) - (k.left.isDown || k.left2.isDown ? 1 : 0)+this.touchMove.x,-1,1) : 0;
     let dy = free ? Phaser.Math.Clamp((k.down.isDown || k.down2.isDown ? 1 : 0) - (k.up.isDown || k.up2.isDown ? 1 : 0)+this.touchMove.y,-1,1) : 0;
-    if(free){const eDown=Phaser.Input.Keyboard.JustDown(k.e),nearNpc=Object.values(NPCS).filter(n=>n.map===map.id).map(n=>({n,d:Math.hypot(me.x-(n.x*TILE+8),me.y-(n.y*TILE+8))})).sort((a,b)=>a.d-b.d)[0],handledNpc=eDown&&nearNpc&&nearNpc.d<=48;if(handledNpc)socket.emit('npc:interact',nearNpc.n.id);for(const key of ['Q','E','R','F']){const pressed=key==='E'?(eDown&&!handledNpc):Phaser.Input.Keyboard.JustDown(k[key.toLowerCase()]);if(pressed){const pointer=this.input.activePointer,world=pointer.positionToCamera(this.cameras.main);socket.emit('skill:cast',{key,aim:{x:world.x,y:world.y}});}}}
+    if(free){const eDown=Phaser.Input.Keyboard.JustDown(k.e),nearDoor=this.nearestInteractiveDoor(),nearNpc=Object.values(NPCS).filter(n=>n.map===map.id).map(n=>({n,d:Math.hypot(me.x-(n.x*TILE+8),me.y-(n.y*TILE+8))})).sort((a,b)=>a.d-b.d)[0],handledDoor=eDown&&nearDoor&&nearDoor.d<=34,handledNpc=eDown&&!handledDoor&&nearNpc&&nearNpc.d<=48;if(handledDoor)socket.emit('door:use');else if(handledNpc)socket.emit('npc:interact',nearNpc.n.id);for(const key of ['Q','E','R','F']){const pressed=key==='E'?(eDown&&!handledDoor&&!handledNpc):Phaser.Input.Keyboard.JustDown(k[key.toLowerCase()]);if(pressed){const pointer=this.input.activePointer,world=pointer.positionToCamera(this.cameras.main);socket.emit('skill:cast',{key,aim:{x:world.x,y:world.y}});}}}
     if (free && (Phaser.Input.Keyboard.JustDown(k.atk) || Phaser.Input.Keyboard.JustDown(k.atk2)) && me.slashT < 0) { me.slash(); socket.emit('attack'); }
     let moved = false;
     if (me.slashT < 0 && (dx || dy)) {
@@ -308,6 +337,7 @@ export default class GameScene extends Phaser.Scene {
 
     me.update(delta, now); this.avatars.forEach(a => a.update(delta, now));
     for(const m of this.monsters.values()){m.x+=(m.targetX-m.x)*Math.min(1,dt*9);m.y+=(m.targetY-m.y)*Math.min(1,dt*9);m.container.setPosition(Math.round(m.x),Math.round(m.y)).setDepth(m.y+1);}
+    for(const [key,d] of this.doorVisuals){const [dx,dy]=key.split(',').map(Number),distance=Math.hypot(me.x-(dx*TILE+8),me.y-(dy*TILE+8));d.label.setAlpha(distance<48?.95:.62);if(distance<48)d.label.setText(this.touchMode?'TOQUE · '+(map.id==='house'?'SAIR':'ENTRAR'):'E · '+(map.id==='house'?'SAIR':'ENTRAR'));}
     this.updateCanopies(me, dt); this.updateLighting(me, time);
   }
 
