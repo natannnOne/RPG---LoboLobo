@@ -1,0 +1,21 @@
+import { useState } from 'react';
+import { CHRONICLE, QUESTS, QUEST_ORDER, REALMS } from '@shared/loreAndWorldData.js';
+import { socket } from '../net.js';
+
+export default function QuestAndLoreModal({ player, onClose }) {
+  const [tab,setTab]=useState('quests');
+  const quest=player.questId&&QUESTS[player.questId], progress=player.questProgress||0;
+  return <div className="pointer-events-auto absolute inset-0 z-40 grid place-items-center bg-black/70 p-4" onMouseDown={e=>e.target===e.currentTarget&&onClose()}>
+    <section className="max-h-[84vh] w-[min(680px,96vw)] overflow-hidden rounded-2xl border border-amber-200/20 bg-[#111723] text-slate-100 shadow-2xl">
+      <header className="flex items-center justify-between border-b border-white/10 bg-gradient-to-r from-emerald-950 to-slate-900 p-4"><div><div className="text-lg font-black text-amber-200">📖 Crônicas & Jornadas</div><div className="text-xs text-slate-400">Axé, caminhos e histórias de Graalia</div></div><button onClick={onClose} className="rounded-lg px-3 py-2 hover:bg-white/10">✕</button></header>
+      <nav className="flex gap-2 border-b border-white/10 p-3">{[['quests','🧭 Missões'],['lore','📜 Lore'],['world','🗺️ Reinos']].map(([id,label])=><button key={id} onClick={()=>setTab(id)} className={`rounded-lg px-3 py-2 text-xs ${tab===id?'bg-amber-400 text-slate-900':'bg-white/5 text-slate-300'}`}>{label}</button>)}</nav>
+      <div className="max-h-[60vh] space-y-3 overflow-y-auto p-4">
+        {tab==='quests'&&<><div className="rounded-xl border border-emerald-400/20 bg-emerald-950/30 p-3"><div className="text-xs uppercase tracking-widest text-emerald-200">Jornada atual</div>{quest?<><h3 className="mt-1 font-bold">{quest.name}</h3><p className="text-xs text-slate-300">{quest.description}</p><div className="mt-2 flex justify-between text-xs"><span>{quest.objective}</span><b>{Math.min(progress,quest.count)}/{quest.count}</b></div><div className="mt-1 h-2 rounded bg-black/30"><div className="h-full rounded bg-emerald-400" style={{width:`${Math.min(100,progress/quest.count*100)}%`}}/></div>{progress>=quest.count&&<button onClick={()=>socket.emit('quest:claim')} className="mt-3 rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-slate-900">Receber recompensa</button>}</>:<p className="mt-2 text-xs text-slate-400">Escolha uma jornada abaixo. O progresso é validado pelo servidor.</p>}</div>
+          <div className="grid gap-2 sm:grid-cols-2">{QUEST_ORDER.map(id=>{const q=QUESTS[id],done=(player.completedQuests||[]).includes(id),claimed=q.daily&&player.dailyClaims?.[id]===Math.floor(Date.now()/86400000),active=player.questId===id;return <article key={id} className="rounded-xl border border-white/10 bg-white/[.03] p-3"><div className="text-[10px] uppercase tracking-wider text-amber-200">{q.giver} · {q.realm}{q.daily?' · DIÁRIA':''}</div><h3 className="mt-1 text-sm font-bold">{q.name}</h3><p className="mt-1 min-h-9 text-xs text-slate-400">{q.description}</p><div className="mt-2 flex items-center justify-between"><span className="text-[10px] text-amber-100">◆ {q.reward.axe} Axé · {q.reward.xp} XP{q.reward.classId==='boiadeiro'?' · 🐂 Boiadeiro':''}</span><button disabled={done||claimed||!!player.questId} onClick={()=>socket.emit('quest:accept',id)} className="rounded bg-emerald-700 px-2 py-1 text-[10px] disabled:opacity-40">{done?'Concluída':claimed?'Volte amanhã':active?'Ativa':player.questId?'Finalize a atual':'Aceitar'}</button></div></article>})}</div></>}
+        {tab==='lore'&&<><h2 className="text-xl font-bold text-amber-100">{CHRONICLE.title}</h2>{CHRONICLE.chapters.map((c,i)=><article key={c.title} className="rounded-xl border border-white/10 bg-white/[.03] p-4"><div className="text-[10px] uppercase tracking-widest text-emerald-300">Capítulo {i+1}</div><h3 className="my-1 font-bold">{c.title}</h3><p className="text-sm leading-6 text-slate-300">{c.text}</p></article>)}</>}
+        {tab==='world'&&<div className="grid gap-2 sm:grid-cols-2">{REALMS.map((r,i)=><article key={`${r.id}-${i}`} className="rounded-xl border border-white/10 bg-white/[.03] p-4"><div className="flex gap-3"><span className="text-2xl">{r.icon}</span><div><h3 className="font-bold" style={{color:r.color}}>{r.name}</h3><p className="mt-1 text-xs text-slate-400">{r.description}</p></div></div></article>)}</div>}
+      </div>
+    </section>
+  </div>;
+}
+

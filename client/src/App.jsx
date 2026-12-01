@@ -1,0 +1,151 @@
+import { useEffect, useRef, useState } from 'react';
+import { socket } from './net.js';
+import { buildMap } from '@shared/world.js';
+import { LIMITS, SKINS, HAIRS, TUNICS, HATS, SWORDS, SHIELDS, randomAppearance, defaultAppearance } from '@shared/appearance.js';
+import RCPanel from './ui/RCPanel.jsx';
+import GameHUD from './ui/GameHUD.jsx';
+import QuestAndLoreModal from './ui/QuestAndLoreModal.jsx';
+import ShopModal from './ui/ShopModal.jsx';
+import NPCDialog from './ui/NPCDialog.jsx';
+
+const LABELS = { skin: ['Pele', i => SKINS[i]], hair: ['Cabelo', i => HAIRS[i]], tunic: ['Túnica', i => TUNICS[i]], hat: ['Chapéu', i => HATS[i]], sword: ['Espada', i => SWORDS[i]], shield: ['Escudo', i => SHIELDS[i]] };
+const pe = 'pointer-events-auto';
+
+function Customizer({ app, onChange, onClose }) {
+  return (
+    <div className={`${pe} absolute right-3 top-14 w-64 rounded-lg border border-slate-600 bg-slate-900/95 p-3 text-xs text-slate-100 shadow-2xl`}>
+      <div className="mb-2 flex items-center justify-between font-bold"><span>Aparência (Paper Doll)</span><button onClick={onClose} className="px-1 hover:text-red-400">✕</button></div>
+      {Object.entries(LABELS).map(([k, [label, show]]) => (
+        <div key={k} className="mb-1 flex items-center gap-2">
+          <span className="w-14 text-slate-400">{label}</span>
+          <button className="rounded bg-slate-700 px-2 hover:bg-slate-600" onClick={() => onChange({ ...app, [k]: (app[k] + LIMITS[k] - 1) % LIMITS[k] })}>‹</button>
+          <span className="flex flex-1 items-center justify-center gap-1">{show(app[k]).startsWith('#') ? <i className="inline-block h-3 w-6 rounded border border-black/40" style={{ background: show(app[k]) }} /> : show(app[k])}</span>
+          <button className="rounded bg-slate-700 px-2 hover:bg-slate-600" onClick={() => onChange({ ...app, [k]: (app[k] + 1) % LIMITS[k] })}>›</button>
+        </div>
+      ))}
+      <div className="mb-1 flex items-center gap-2">
+        <span className="w-14 text-slate-400">Traje</span>
+        <button className="rounded bg-slate-700 px-2 hover:bg-slate-600" onClick={() => onChange({ ...app, outfit: app.outfit === 1 ? 0 : 1 })}>‹</button>
+        <span className="flex flex-1 items-center justify-center gap-1">{app.outfit === 1 ? 'Mago Viajante' : 'Paper Doll'}</span>
+        <button className="rounded bg-slate-700 px-2 hover:bg-slate-600" onClick={() => onChange({ ...app, outfit: app.outfit === 1 ? 0 : 1 })}>›</button>
+      </div>
+      <button className="mt-2 w-full rounded bg-indigo-600 py-1 hover:bg-indigo-500" onClick={() => onChange(randomAppearance())}>🎲 Aleatório</button>
+    </div>
+  );
+}
+
+function Login({ onDone }) {
+  const [name, setName] = useState(''), [pw, setPw] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const onConnectError = () => { setBusy(false); setErr('Não foi possível conectar ao servidor. Tente novamente.'); };
+    socket.on('connect_error', onConnectError);
+    return () => socket.off('connect_error', onConnectError);
+  }, []);
+  const submit = e => {
+    e.preventDefault(); setBusy(true); setErr('');
+    const timeout = window.setTimeout(() => { setBusy(false); setErr('O servidor demorou para responder. Tente entrar novamente.'); }, 10000);
+    socket.emit('login', { name, password: pw, appearance: randomAppearance() }, r => {
+      window.clearTimeout(timeout);
+      setBusy(false);
+      if (!r) { setErr('Resposta inválida do servidor. Tente novamente.'); return; }
+      r.ok ? onDone(name) : setErr(r.error || 'Não foi possível entrar.');
+    });
+  };
+  return (
+    <div className={`${pe} absolute inset-0 grid place-items-center bg-black/70`}>
+      <form onSubmit={submit} className="w-80 rounded-xl border border-amber-500/40 bg-slate-900 p-6 text-slate-100 shadow-2xl">
+        <h1 className="mb-1 text-center text-2xl font-bold text-amber-300">🐺 LokoLobo Brazil</h1>
+        <p className="mb-4 text-center text-xs text-slate-400">WASD/Setas mover • Q E R F poderes • ESPAÇO golpear • Enter chat • F2 RC</p>
+        <input autoFocus value={name} onChange={e => setName(e.target.value)} placeholder="Nome (3–14 letras)" className="mb-2 w-full rounded bg-slate-800 px-3 py-2 outline-none ring-1 ring-slate-600 focus:ring-amber-400" />
+        <input type="password" value={pw} onChange={e => setPw(e.target.value)} placeholder="Senha (opcional; staff obrigatória)" className="mb-3 w-full rounded bg-slate-800 px-3 py-2 outline-none ring-1 ring-slate-600 focus:ring-amber-400" />
+        {err && <div className="mb-2 text-sm text-red-400">{err}</div>}
+        <button disabled={busy || name.length < 3} className="w-full rounded bg-amber-500 py-2 font-bold text-slate-900 hover:bg-amber-400 disabled:opacity-40">{busy ? 'Entrando…' : 'Entrar'}</button>
+      </form>
+    </div>
+  );
+}
+
+function GameApp() {
+  const [logged, setLogged] = useState(false), [me, setMe] = useState({}), [mapName, setMapName] = useState(''), [mapId, setMapId] = useState('overworld');
+  const [chat, setChat] = useState([]), [banner, setBanner] = useState(null), [toast, setToast] = useState(null);
+  const [rc, setRc] = useState(false), [custom, setCustom] = useState(false), [app, setApp] = useState(defaultAppearance()), [worldModal,setWorldModal]=useState(''),[npcDialog,setNpcDialog]=useState(null);
+  const [loginMsg, setLoginMsg] = useState(''), input = useRef(null), role = useRef('player');
+  role.current = me.role;
+
+  const openRC = () => socket.emit('rc:open');
+
+  useEffect(() => {
+    const h = {
+      'map:state': s => { setNpcDialog(null);setMe(m => ({ ...m, ...s.you })); setApp(s.you.app); setMapId(s.mapId); setMapName(buildMap(s.mapId).name); },
+      'you:update': u => {setMe(m => ({ ...m, ...u }));if(u.appearance)setApp(u.appearance);},
+      appearance: a => {setApp(a);setMe(m=>({...m,app:a}));},
+      'quest:update': u => setMe(m=>({...m,...u})),
+      'npc:dialog': d => setNpcDialog(d),
+      'skill:rejected': ({remaining}) => { setToast({text:`Habilidade recarregando · ${(remaining/1000).toFixed(1)}s`,kind:'warn'});clearTimeout(window.__tt);window.__tt=setTimeout(()=>setToast(null),1100); },
+      'class:rejected': ({remaining}) => { setToast({text:`Aguarde ${(remaining/1000).toFixed(0)}s para trocar novamente.`,kind:'warn'});clearTimeout(window.__tt);window.__tt=setTimeout(()=>setToast(null),1800); },
+      chat: c => setChat(l => [...l.slice(-30), c]),
+      'discord:message': c => setChat(l => [...l.slice(-30), c]),
+      broadcast: b => { setBanner(b); clearTimeout(window.__bn); window.__bn = setTimeout(() => setBanner(null), 7000); },
+      toast: t => { setToast(t); clearTimeout(window.__tt); window.__tt = setTimeout(() => setToast(null), 3500); },
+      'rc:granted': () => setRc(true),
+      'rc:denied': () => setToast({ text: 'Acesso negado: apenas Staff.', kind: 'warn' }),
+      kicked: ({ reason }) => { setLogged(false); setRc(false); setLoginMsg(reason); },
+      disconnect: () => { setLogged(false); setRc(false); setLoginMsg('Conexão perdida.'); },
+    };
+    Object.entries(h).forEach(([e, f]) => socket.on(e, f));
+    const key = e => {
+      const el=e.target,typing=el?.isContentEditable||['INPUT','TEXTAREA','SELECT'].includes(el?.tagName);
+      if (e.key === 'F2'&&!typing) { e.preventDefault(); openRC(); }
+      else if (e.key === 'Enter' && !typing) { e.preventDefault(); input.current?.focus(); }
+      else if (e.key === 'Escape') document.activeElement?.blur?.();
+    };
+    window.addEventListener('keydown', key);
+    return () => { Object.entries(h).forEach(([e, f]) => socket.off(e, f)); window.removeEventListener('keydown', key); };
+  }, []);
+
+  const send = e => {
+    if (e.key !== 'Enter') return;
+    const t = e.target.value.trim(); e.target.value = '';
+    if (t === '/rc') openRC();
+    else if (t.startsWith('/e ')) socket.emit('emote', t.slice(3).trim());
+    else if (t) socket.emit('chat', t);
+    e.target.blur();
+  };
+  const hpPct = me.maxHp ? (me.hp / me.maxHp) * 100 : 0;
+
+  return (
+    <div className="absolute inset-0 text-slate-100">
+      {logged && (
+        <>
+          <GameHUD player={me} mapName={mapName} mapId={mapId} onOpenLore={()=>setWorldModal('lore')} onOpenShop={()=>setWorldModal('shop')}/>
+          <div className={`${pe} absolute right-3 top-3 flex gap-2 text-xs`}>
+            <button onClick={() => setCustom(v => !v)} className="rounded bg-slate-800/90 px-3 py-1 ring-1 ring-slate-600 hover:bg-slate-700">👕 Aparência</button>
+            {me.role === 'staff' && <button onClick={openRC} className="rounded bg-amber-600/90 px-3 py-1 font-bold text-slate-900 hover:bg-amber-500">RC (F2)</button>}
+          </div>
+          {custom && <Customizer app={app} onChange={a => { setApp(a); socket.emit('appearance', a); }} onClose={() => setCustom(false)} />}
+          <div className="absolute bottom-3 left-3 w-96 max-w-[90vw] text-xs">
+            <div className="mb-1 max-h-40 overflow-hidden rounded bg-black/40 p-1.5 [text-shadow:0_1px_2px_#000]">
+              {chat.slice(-8).map((c, i) => <div key={i}><b className="text-amber-200">{c.name}:</b> {c.text}</div>)}
+            </div>
+            <input ref={input} data-game-text-input onKeyDown={e=>{e.stopPropagation();send(e);}} maxLength={120} placeholder="Enter para falar • /e wave|heart|lol|angry|sleep • /rc" className={`${pe} w-full rounded bg-slate-900/90 px-2 py-1.5 outline-none ring-1 ring-slate-600 focus:ring-amber-400`} />
+          </div>
+          {banner && <div className="absolute inset-x-0 top-16 mx-auto w-fit max-w-[80vw] animate-pulse rounded-lg border-2 border-amber-400 bg-black/80 px-6 py-3 text-center text-lg font-bold text-amber-300 shadow-2xl">📢 {banner.text}<div className="text-xs font-normal text-slate-400">— {banner.from}</div></div>}
+          {toast && <div className={`absolute bottom-24 left-1/2 -translate-x-1/2 rounded px-4 py-2 text-sm ${toast.kind === 'warn' ? 'bg-red-900/90' : 'bg-slate-800/90'}`}>{toast.text}</div>}
+          {rc && <RCPanel onClose={() => setRc(false)} />}
+          {worldModal==='lore'&&<QuestAndLoreModal player={me} onClose={()=>setWorldModal('')}/>}
+          {worldModal==='shop'&&<ShopModal player={me} onClose={()=>setWorldModal('')}/>}
+          {npcDialog&&<NPCDialog data={npcDialog} player={me} onClose={()=>setNpcDialog(null)}/>}
+        </>
+      )}
+      {!logged && (<>
+        {loginMsg && <div className="absolute inset-x-0 top-6 z-10 mx-auto w-fit rounded bg-red-900 px-4 py-2 text-sm">{loginMsg}</div>}
+        <Login onDone={() => { setLoginMsg(''); setLogged(true); }} />
+      </>)}
+    </div>
+  );
+}
+
+export default function App() {
+  return <GameApp/>;
+}
+

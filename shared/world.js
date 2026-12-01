@@ -1,0 +1,128 @@
+// Geração determinística dos mapas + colisão. Cliente e servidor usam EXATAMENTE o mesmo código:
+// o servidor valida o movimento e o cliente faz predição, sem enviar o tilemap pela rede.
+export const TILE = 16;
+export const BASE_SPEED = 80; // px/s
+export const G = { GRASS: 0, GRASS2: 1, WATER: 2, SAND: 3, PATH: 4, WOOD: 5, STONE: 6, CLOUD:7, SKY:8 };
+export const O = { NONE: 0, TREE: 1, ROCK: 2, FLOWER: 3, TORCH: 4, WALL: 5, DOOR: 6, BUSH: 7, PORTAL: 8, CRYSTAL: 9, CACTUS:10, ROOTS:11, FOUNTAIN:12 };
+const SOLID = new Set([O.TREE, O.ROCK, O.TORCH, O.WALL, O.BUSH, O.CRYSTAL, O.CACTUS, O.ROOTS]);
+export const MAP_IDS = ['overworld', 'mata', 'sertao', 'mangue', 'astral', 'presente', 'house', 'jail', 'staff'];
+
+export function mulberry(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function valueNoise(seed) {
+  const r = (x, y) => { let h = Math.imul(x * 374761393 + y * 668265263 + seed, 1274126177); h = (h ^ (h >>> 13)) >>> 0; return (Math.imul(h, 1274126177) >>> 0) / 4294967296; };
+  const s = t => t * t * (3 - 2 * t);
+  return (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = s(x - xi), yf = s(y - yi);
+    const a = r(xi, yi), b = r(xi + 1, yi), c = r(xi, yi + 1), d = r(xi + 1, yi + 1);
+    return a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf;
+  };
+}
+const make = (id, name, w, h, light) => ({ id, name, w, h, light, ground: new Uint8Array(w * h), objects: new Uint8Array(w * h), collide: new Uint8Array(w * h), warps: [], buildings:[], spawn: { x: 0, y: 0 } });
+const center = (tx, ty) => ({ x: tx * TILE + TILE / 2, y: ty * TILE + TILE / 2 });
+function finish(m) { for (let i = 0; i < m.collide.length; i++) m.collide[i] = (m.ground[i] === G.WATER || m.ground[i]===G.SKY || SOLID.has(m.objects[i])) ? 1 : 0;for(const b of m.buildings||[])for(let y=0;y<b.h;y++)for(let x=0;x<b.w;x++){const tx=b.tx+x,ty=b.ty+y;if(tx<0||ty<0||tx>=m.w||ty>=m.h)continue;const door=x===b.doorX-b.tx&&y===b.h-1;m.collide[ty*m.w+tx]=door?0:1;}return m; }
+
+const CX = 64, CY = 64, SIZE=128, DOOR = { x: 64, y: 53 };
+function addTownBuilding(m,tx,ty,type,w=6,h=5){const doorX=tx+Math.floor(w/2),doorY=ty+h-1;m.buildings.push({tx,ty,type,w,h,doorX,doorY});for(let y=ty;y<ty+h;y++)for(let x=tx;x<tx+w;x++){const i=y*m.w+x;m.objects[i]=O.NONE;m.ground[i]=G.PATH;}m.warps.push({x:doorX,y:doorY,to:'house',tx:7,ty:8});}
+function overworld() {
+  const m = make('overworld', 'Cidade Central LokoLobo', SIZE, SIZE, 'day');
+  const rnd = mulberry(1337), n1 = valueNoise(7), n2 = valueNoise(99);
+  for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+    const i = y * SIZE + x;
+    let n = 0.6 * n1(x / 14, y / 14) + 0.3 * n1(x / 6, y / 6) + 0.1 * n1(x / 3, y / 3);
+    const d = Math.min(x, y, SIZE-1-x, SIZE-1-y); if (d < 5) n -= (5 - d) * 0.1;
+    const dc = Math.hypot(x - CX, y - CY); if (dc < 22) n = Math.max(n, 0.6);
+    let g = n < 0.36 ? G.WATER : n < 0.40 ? G.SAND : (rnd() < 0.3 ? G.GRASS2 : G.GRASS);
+    if (g !== G.WATER && (Math.abs(x - CX) <= 1 || Math.abs(y - CY) <= 1)) g = G.PATH;
+    m.ground[i] = g;
+    if (g === G.GRASS || g === G.GRASS2) {
+      let p = n2(x / 9, y / 9) > 0.55 ? 0.32 : 0.04; if (dc < 13) p = 0.01;
+      const r = rnd();
+      m.objects[i] = r < p ? O.TREE : r < p + 0.012 ? O.ROCK : r < p + 0.062 ? O.FLOWER : r < p + 0.082 ? O.BUSH : O.NONE;
+    }
+  }
+  for(let y=10;y<SIZE-10;y++)for(const x of [CX-1,CX,CX+1])m.ground[y*SIZE+x]=G.PATH;
+  for(let x=10;x<SIZE-10;x++)for(const y of [CY-1,CY,CY+1])m.ground[y*SIZE+x]=G.PATH;
+  for(let y=CY-9;y<=CY+9;y++)for(let x=CX-12;x<=CX+12;x++){const i=y*SIZE+x;m.ground[i]=G.PATH;m.objects[i]=O.NONE;}
+  for(const [to,x,y] of [['mata',52,CY],['sertao',76,CY],['mangue',CX,77],['astral',CX,51]]){m.objects[y*SIZE+x]=O.PORTAL;m.warps.push({x,y,to,tx:48,ty:47});}
+  addTownBuilding(m,59,47,'townhall',10,6);
+  addTownBuilding(m,45,53,'shop',6,5);addTownBuilding(m,77,53,'inn',6,5);
+  addTownBuilding(m,45,72,'home',6,5);addTownBuilding(m,77,72,'home',6,5);
+  addTownBuilding(m,58,81,'smith',7,5);addTownBuilding(m,28,60,'home',6,5);addTownBuilding(m,98,60,'home',6,5);
+  addTownBuilding(m,26,78,'home',6,5);addTownBuilding(m,100,78,'home',6,5);
+  for(let y=CY-2;y<=CY+2;y++)for(let x=CX-2;x<=CX+2;x++)m.objects[y*SIZE+x]=O.NONE;
+  m.objects[CY*SIZE+CX]=O.FOUNTAIN;
+  for(const [x,y] of [[CX-9,CY-8],[CX+9,CY-8],[CX-9,CY+8],[CX+9,CY+8]])m.objects[y*SIZE+x]=O.TORCH;
+  m.spawn = center(CX, CY + 6);
+  return finish(m);
+}
+function room(id, name, w, h, floor) {
+  const m = make(id, name, w, h, 'indoor'); m.ground.fill(floor);
+  for (let x = 0; x < w; x++) { m.objects[x] = O.WALL; m.objects[(h - 1) * w + x] = O.WALL; }
+  for (let y = 0; y < h; y++) { m.objects[y * w] = O.WALL; m.objects[y * w + w - 1] = O.WALL; }
+  return m;
+}
+function house() {
+  const m = room('house', 'Casa do Vilarejo', 14, 10, G.WOOD);
+  m.objects[9 * 14 + 7] = O.DOOR; m.objects[14 + 2] = O.TORCH; m.objects[14 + 11] = O.TORCH;
+  m.warps.push({ x: 7, y: 9, to: 'overworld', tx: DOOR.x, ty: DOOR.y + 1 });
+  m.spawn = center(7, 8); return finish(m);
+}
+function jail() {
+  const m = room('jail', 'Prisão', 10, 8, G.STONE);
+  m.objects[10 + 1] = O.TORCH; m.objects[10 + 8] = O.TORCH; m.spawn = center(5, 4); return finish(m);
+}
+function staffIsland() {
+  const m=make('staff','Santuário Staff · Nuvens de Graalia',34,26,'night');m.ground.fill(G.SKY);
+  for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++){const d=((x-17)/14)**2+((y-13)/10.5)**2;if(d<.88)m.ground[y*m.w+x]=G.CLOUD;if(d<.62)m.ground[y*m.w+x]=G.STONE;if(d<.22&&Math.abs(x-17)<2)m.ground[y*m.w+x]=G.PATH;}
+  for(const [x,y,o] of [[11,8,O.CRYSTAL],[23,8,O.CRYSTAL],[11,17,O.CRYSTAL],[23,17,O.CRYSTAL],[15,7,O.TORCH],[19,7,O.TORCH],[15,18,O.TORCH],[19,18,O.TORCH],[16,10,O.FLOWER],[18,10,O.FLOWER],[17,12,O.FOUNTAIN],[17,21,O.PORTAL]])m.objects[y*m.w+x]=o;
+  m.warps.push({x:17,y:21,to:'overworld',tx:64,ty:70,label:'Descer para Graalia'});
+  m.spawn=center(17,15);return finish(m);
+}
+function giftIsland() {
+  const m=make('presente','Ilha dos Presentes · Evento de Graalia',64,64,'day'),rand=mulberry(20261128);
+  for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++){
+    const i=y*m.w+x,dx=(x-32)/27,dy=(y-32)/25,d=dx*dx+dy*dy;
+    m.ground[i]=d>1?G.WATER:d>.76?G.SAND:(d<.04||Math.abs(x-32)<2||Math.abs(y-34)<2)?G.PATH:G.GRASS2;
+    if(d<.7&&m.ground[i]===G.GRASS2){const r=rand();m.objects[i]=r<.075?O.TREE:r<.10?O.FLOWER:r<.112?O.CRYSTAL:O.NONE;}
+  }
+  // Praça de chegada com portal de retorno, luzes e caminho até o presente central.
+  m.objects[49*m.w+32]=O.PORTAL;m.warps.push({x:32,y:49,to:'overworld',tx:64,ty:70});
+  for(const [x,y,o] of [[27,29,O.CRYSTAL],[36,29,O.CRYSTAL],[27,38,O.TORCH],[36,38,O.TORCH],[30,32,O.FLOWER],[34,32,O.FLOWER],[32,34,O.FOUNTAIN],[24,33,O.TREE],[40,33,O.TREE],[28,44,O.TREE],[37,44,O.TREE]])m.objects[y*m.w+x]=o;
+  m.spawn=center(32,40);return finish(m);
+}
+const REGION={
+  mata:{name:'Matas Verdes · Vila dos Guardiões',floor:G.GRASS,accent:G.GRASS2,water:0.06,trees:0.3,light:'day',seed:617},
+  sertao:{name:'Castelo da Pedra · Sertão Dourado',floor:G.SAND,accent:G.PATH,water:0.035,trees:0.015,light:'day',seed:931},
+  mangue:{name:'Águas Claras · Porto das Marés',floor:G.GRASS2,accent:G.SAND,water:0.19,trees:0.12,light:'night',seed:1281},
+  astral:{name:'Reino da Luz · Aruanda',floor:G.STONE,accent:G.PATH,water:0.02,trees:0.03,light:'night',seed:1847}
+};
+function region(id){
+  const cfg=REGION[id],m=make(id,cfg.name,96,96,cfg.light),rand=mulberry(cfg.seed),noise=valueNoise(cfg.seed),cx=48,cy=48;
+  for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++){
+    const i=y*m.w+x,n=noise(x/12,y/12),dist=Math.hypot(x-cx,y-cy); let ground=cfg.floor;
+    if(id==='sertao'){if(n<0.18)ground=G.SAND;else if(n>0.78)ground=G.PATH;}
+    else if(id==='mangue'){if(n<cfg.water)ground=G.WATER;else if(n<cfg.water+0.06)ground=G.SAND;}
+    else if(id==='mata'){if(n<cfg.water)ground=G.WATER;else if(n>0.82)ground=G.GRASS2;}
+    else if(id==='astral'&&n>0.75)ground=G.PATH;
+    if(dist<5)ground=id==='sertao'?G.PATH:(id==='astral'?G.STONE:G.GRASS);
+    if(x<2||y<2||x>=m.w-2||y>=m.h-2)ground=id==='sertao'?G.SAND:G.STONE;
+    m.ground[i]=ground;
+    if(dist>6&&ground!==G.WATER){const r=rand();if(id==='astral')m.objects[i]=r<cfg.trees?O.CRYSTAL:r<cfg.trees+0.035?O.ROCK:O.FLOWER;else if(id==='sertao')m.objects[i]=r<0.025?O.CACTUS:r<0.07?O.ROCK:r<0.085?O.FLOWER:O.NONE;else if(id==='mangue')m.objects[i]=r<0.08?O.ROOTS:r<0.14?O.TREE:r<0.19?O.BUSH:r<0.23?O.FLOWER:O.NONE;else m.objects[i]=r<cfg.trees?O.TREE:r<cfg.trees+0.025?O.ROCK:r<cfg.trees+0.045?O.BUSH:r<cfg.trees+0.075?O.FLOWER:O.NONE;}
+  }
+  // Praça de entrada e portal de retorno sempre desimpedidos.
+  for(let y=42;y<=55;y++)for(let x=42;x<=55;x++){const i=y*m.w+x;m.objects[i]=O.NONE;if(id==='mangue')m.ground[i]=G.SAND;else if(id==='sertao')m.ground[i]=G.PATH;}
+  m.objects[43*m.w+48]=O.PORTAL;m.warps.push({x:48,y:43,to:'overworld',tx:64,ty:77});
+  for(const [x,y] of [[44,44],[52,44],[44,52],[52,52]])m.objects[y*m.w+x]=O.TORCH;
+  m.spawn=center(48,48);return finish(m);
+}
+const cache = {};
+export const buildMap = id => (cache[id] ??= ({ overworld, house, jail, staff:staffIsland, presente:giftIsland, mata:()=>region('mata'),sertao:()=>region('sertao'),mangue:()=>region('mangue'),astral:()=>region('astral') })[id]?.());
+export const tileBlocked = (m, tx, ty) => tx < 0 || ty < 0 || tx >= m.w || ty >= m.h || m.collide[ty * m.w + tx] === 1;
+// Hitbox dos pés (10x4 px). (x, y) = centro dos pés do personagem.
+export function collides(m, x, y) {
+  return [[-5, -4], [5, -4], [-5, 0], [5, 0]].some(([ox, oy]) => tileBlocked(m, Math.floor((x + ox) / TILE), Math.floor((y + oy) / TILE)));
+}
+
