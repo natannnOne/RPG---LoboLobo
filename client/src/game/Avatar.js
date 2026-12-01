@@ -23,10 +23,11 @@ export class Avatar {
   setAppearance(app) {
     this.app = app || {};
     const custom = this.app.outfit === 1;
+    const visual={...this.app,classId:this.app.orixaSkin||this.classId||'caboclo',gear:this.gear};
     LAYERS.forEach((l, i) => {
       const s = this.sprites[i];
       if (custom) { s.setVisible(false); return; }
-      const key = ensureLayer(this.scene, l, { ...this.app, gear:this.gear });
+      const key = ensureLayer(this.scene, l, visual);
       if (key) { s.setTexture(key); s.setVisible(true); } else s.setVisible(false);
     });
     const hasCustomTexture = this.scene.textures.exists('avatar_mago');
