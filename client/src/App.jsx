@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { socket } from './net.js';
 import { buildMap } from '@shared/world.js';
+import { getClass } from '@shared/umbandaClasses.js';
 import { LIMITS, SKINS, HAIRS, TUNICS, HATS, SWORDS, SHIELDS, randomAppearance, defaultAppearance } from '@shared/appearance.js';
 import RCPanel from './ui/RCPanel.jsx';
 import GameHUD from './ui/GameHUD.jsx';
@@ -12,8 +13,10 @@ const LABELS = { skin: ['Pele', i => SKINS[i]], hair: ['Cabelo', i => HAIRS[i]],
 const pe = 'pointer-events-auto';
 const mobileQuery = () => window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
-function MobileControls() {
+function MobileControls({player}) {
   const pad=useRef(null),pointer=useRef(null),origin=useRef({x:0,y:0});
+  const [now,setNow]=useState(Date.now());useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),150);return()=>clearInterval(t);},[]);
+  const cls=getClass(player?.classId),positions={Q:'col-start-2',E:'col-start-1 row-start-2',R:'col-start-2 row-start-2',F:'col-start-3 row-start-2'},skillButton=key=>{const skill=cls.skills[key],left=Math.max(0,(player?.cooldowns?.[key]||0)-now),pct=left?Math.max(5,left/skill.cooldown*100):0;return <button key={key} aria-label={`${key}: ${skill.name}${left?`, recarrega em ${(left/1000).toFixed(1)} segundos`:''}`} className={`mobile-action relative overflow-hidden ${positions[key]}`} onPointerDown={press(key)}><span className="absolute inset-x-0 bottom-0 bg-black/65" style={{height:`${pct}%`}}/><span className="relative">{key}{left>0&&<small className="absolute inset-0 grid place-items-center bg-black/45 text-[10px]">{(left/1000).toFixed(1)}s</small>}</span></button>;};
   const sendMove=(x,y)=>window.dispatchEvent(new CustomEvent('game:mobile-move',{detail:{x,y}}));
   const action=name=>window.dispatchEvent(new CustomEvent('game:mobile-action',{detail:{action:name}}));
   const move=e=>{if(pointer.current!==e.pointerId)return;const max=43,dx=e.clientX-origin.current.x,dy=e.clientY-origin.current.y,len=Math.hypot(dx,dy),scale=len>max?max/len:1;pad.current?.style.setProperty('--stick-x',`${dx*scale}px`);pad.current?.style.setProperty('--stick-y',`${dy*scale}px`);sendMove(dx*scale/max,dy*scale/max);};
@@ -25,8 +28,8 @@ function MobileControls() {
       <div className="pointer-events-none absolute inset-3 rounded-full border border-white/10"/><div className="mobile-stick pointer-events-none z-10 grid h-12 w-12 place-items-center rounded-full border border-white/40 bg-gradient-to-br from-slate-100/70 to-slate-400/40 text-xl text-white shadow-lg">✦</div><span className="pointer-events-none absolute bottom-1 text-[8px] font-bold uppercase tracking-widest text-white/60">Mover</span>
     </div>
     <div className="pointer-events-auto absolute bottom-5 right-3 grid grid-cols-3 items-end gap-2 touch-none">
-      <button className="mobile-action col-start-2" onPointerDown={press('Q')}>Q</button><button className="mobile-action mobile-action-small col-start-3 row-start-1" aria-label="Atacar" onPointerDown={press('attack')}>⚔</button>
-      <button className="mobile-action col-start-1 row-start-2" onPointerDown={press('E')}>E</button><button className="mobile-action col-start-2 row-start-2" onPointerDown={press('R')}>R</button><button className="mobile-action col-start-3 row-start-2" onPointerDown={press('F')}>F</button>
+      {skillButton('Q')}<button className="mobile-action mobile-action-small col-start-3 row-start-1" aria-label="Atacar" onPointerDown={press('attack')}>⚔</button>
+      {skillButton('E')}{skillButton('R')}{skillButton('F')}
       <button className="mobile-action mobile-action-small col-start-3 row-start-3" aria-label="Interagir ou coletar" onPointerDown={press('interact')}>✋</button>
     </div>
   </div>;
@@ -77,7 +80,7 @@ function Login({ onDone,isMobile=false }) {
       <form onSubmit={submit} className="w-80 rounded-xl border border-amber-500/40 bg-slate-900 p-6 text-slate-100 shadow-2xl">
         <h1 className="mb-1 text-center text-2xl font-bold text-amber-300">🐺 LokoLobo Brazil</h1>
         <p className="mb-4 text-center text-xs text-slate-400">{isMobile?'Controles de toque para mover, usar poderes e interagir':'WASD/Setas mover • Q E R F poderes • ESPAÇO golpear • Enter chat • F2 RC'}</p>
-        <input autoFocus value={name} onChange={e => setName(e.target.value)} placeholder="Nome (3–14 letras)" className="mb-2 w-full rounded bg-slate-800 px-3 py-2 outline-none ring-1 ring-slate-600 focus:ring-amber-400" />
+        <input autoFocus={!isMobile} value={name} onChange={e => setName(e.target.value)} placeholder="Nome (3–14 letras)" className="mb-2 w-full rounded bg-slate-800 px-3 py-2 outline-none ring-1 ring-slate-600 focus:ring-amber-400" />
         <input type="password" value={pw} onChange={e => setPw(e.target.value)} placeholder="Senha (opcional; staff obrigatória)" className="mb-3 w-full rounded bg-slate-800 px-3 py-2 outline-none ring-1 ring-slate-600 focus:ring-amber-400" />
         {err && <div className="mb-2 text-sm text-red-400">{err}</div>}
         <button disabled={busy || name.length < 3} className="w-full rounded bg-amber-500 py-2 font-bold text-slate-900 hover:bg-amber-400 disabled:opacity-40">{busy ? 'Entrando…' : 'Entrar'}</button>
@@ -141,7 +144,7 @@ function GameApp() {
       {logged && (
         <>
           <GameHUD player={me} mapName={mapName} mapId={mapId} isMobile={isMobile} onOpenLore={()=>setWorldModal('lore')} onOpenShop={()=>setWorldModal('shop')}/>
-          {isMobile&&<MobileControls/>}
+          {isMobile&&<MobileControls player={me}/>}
           <div className={`${pe} absolute right-3 top-3 flex gap-2 text-xs`}>
             <button onClick={() => setCustom(v => !v)} className="rounded bg-slate-800/90 px-3 py-1 ring-1 ring-slate-600 hover:bg-slate-700">👕 Aparência</button>
             {me.role === 'staff' && <button onClick={openRC} className="rounded bg-amber-600/90 px-3 py-1 font-bold text-slate-900 hover:bg-amber-500">RC (F2)</button>}
