@@ -1,11 +1,22 @@
 export const BIOMES = {
-  overworld:{id:'overworld',name:'Planície de Graalia',subtitle:'Campos, lagoas e estradas antigas',icon:'🏡',color:'#87d66b',level:1},
-  mata:{id:'mata',name:'Matas Verdes · Vila dos Guardiões',subtitle:'Copas antigas, pontes e trilhas luminosas',icon:'🌿',color:'#62d581',level:2},
-  sertao:{id:'sertao',name:'Castelo da Pedra · Sertão Dourado',subtitle:'Pedreiras, muralhas e ruínas de pedra',icon:'☀️',color:'#e4ad56',level:3},
-  mangue:{id:'mangue',name:'Águas Claras · Porto das Marés',subtitle:'Cais, farol e raízes encantadas',icon:'🌙',color:'#6bc4c1',level:4},
-  astral:{id:'astral',name:'Reino da Luz · Aruanda',subtitle:'Jardins luminosos e observatórios',icon:'✦',color:'#ba8bff',level:5},
-  dungeon_ruinas:{id:'dungeon_ruinas',name:'Ruínas do Sol Partido',subtitle:'Dungeon do Sertão · entrada pelo portal nas Pedras Douradas',icon:'⛏️',color:'#e4a45a',level:6,dungeon:true},
-  presente:{id:'presente',name:'Ilha dos Presentes · Evento',subtitle:'Uma ilha secreta com praça, cristais e lembranças de Graalia',icon:'🎁',color:'#ffc86b',level:1,event:true}
+  overworld:{id:'overworld',name:'Planície de Graalia',subtitle:'Campos, lagoas e estradas antigas',icon:'🏡',color:'#87d66b',level:1,pvp:true},
+  mata:{id:'mata',name:'Matas Verdes · Vila dos Guardiões',subtitle:'Copas antigas, pontes e trilhas luminosas',icon:'🌿',color:'#62d581',level:2,pvp:true},
+  sertao:{id:'sertao',name:'Castelo da Pedra · Sertão Dourado',subtitle:'Pedreiras, muralhas e ruínas de pedra',icon:'☀️',color:'#e4ad56',level:3,pvp:true},
+  mangue:{id:'mangue',name:'Águas Claras · Porto das Marés',subtitle:'Cais, farol e raízes encantadas',icon:'🌙',color:'#6bc4c1',level:4,pvp:true},
+  astral:{id:'astral',name:'Reino da Luz · Aruanda',subtitle:'Jardins luminosos e observatórios',icon:'✦',color:'#ba8bff',level:5,pvp:true},
+  dungeon_ruinas:{id:'dungeon_ruinas',name:'Ruínas do Sol Partido',subtitle:'Dungeon do Sertão · entrada pelo portal nas Pedras Douradas',icon:'⛏️',color:'#e4a45a',level:6,dungeon:true,pvp:true},
+  bosque_cinzento:{id:'bosque_cinzento',name:'Bosque de Brumafria',subtitle:'Bosque temperado, lagos rasos e ruínas cobertas de musgo',icon:'🍂',color:'#a7c777',level:2,pvp:true},
+  brejo_sussurros:{id:'brejo_sussurros',name:'Brejo dos Sussurros',subtitle:'Passarelas de madeira, água escura e luzes errantes',icon:'🪷',color:'#6dbea0',level:3,pvp:true},
+  dunas_cobre:{id:'dunas_cobre',name:'Dunas de Cobre',subtitle:'Mar de areia, cânions e oásis escondidos',icon:'🏜️',color:'#e6a75c',level:4,pvp:true},
+  campos_dourados:{id:'campos_dourados',name:'Campos do Horizonte',subtitle:'Savana aberta entre acácias, pedras e rios',icon:'🌾',color:'#d7bd67',level:3,pvp:true},
+  serras_altas:{id:'serras_altas',name:'Serras do Trovão',subtitle:'Passos rochosos, pontes suspensas e vento forte',icon:'⛰️',color:'#a9bdd0',level:5,pvp:true},
+  tundra_azul:{id:'tundra_azul',name:'Tundra das Lanternas',subtitle:'Neve azulada, pinheiros e cavernas de gelo',icon:'❄️',color:'#9bd7ed',level:6,pvp:true},
+  vulcao_ambar:{id:'vulcao_ambar',name:'Caldeira Âmbar',subtitle:'Basalto quente, cinza vulcânica e rios de lava',icon:'🌋',color:'#f18b55',level:7,pvp:true},
+  costa_conchas:{id:'costa_conchas',name:'Costa das Conchas',subtitle:'Praias, arrecifes, coqueirais e enseadas tranquilas',icon:'🐚',color:'#6fc6d2',level:2,pvp:true},
+  minas_eco:{id:'minas_eco',name:'Minas do Eco',subtitle:'Galerias antigas, cristais e veios de minério',icon:'🪨',color:'#aa9fc8',level:5,dungeon:true,pvp:true},
+  jardim_lume:{id:'jardim_lume',name:'Jardim do Lume',subtitle:'Floresta encantada de cogumelos e flores luminosas',icon:'🍄',color:'#bb94e8',level:6,pvp:true},
+  ilhas_nuvem:{id:'ilhas_nuvem',name:'Arquipélago das Nuvens',subtitle:'Ilhas suspensas, pontes de pedra e jardins celestes',icon:'☁️',color:'#bad8ff',level:7,pvp:true},
+  presente:{id:'presente',name:'Ilha dos Presentes · Evento',subtitle:'Uma ilha secreta com praça, cristais e lembranças de Graalia',icon:'🎁',color:'#ffc86b',level:1,event:true,pvp:false}
 };
 export const ITEM_ORDER=['pocao','erva','cristal','semente','carne','presente_evento'];
 export const ITEMS={
@@ -52,5 +63,24 @@ export const MONSTERS={
   sentinelaAstral:{id:'sentinelaAstral',name:'Sentinela Astral',icon:'🌌',color:'#d1a5ff',hp:1750,damage:34,speed:32,aggro:310,range:48,xp:480,drop:'presente_evento',boss:true,biomes:['astral']},
   sombraRuinas:{id:'sombraRuinas',name:'Sentinela das Ruínas',icon:'🗿',color:'#dca96b',hp:82,damage:12,speed:22,aggro:125,range:24,xp:36,drop:'cristal',biomes:['dungeon_ruinas']},
   guardiaoRuinas:{id:'guardiaoRuinas',name:'Guardião do Sol Partido',icon:'☀️',color:'#ffd07a',hp:2400,damage:38,speed:22,aggro:240,range:40,xp:650,drop:'cristal',boss:true,biomes:['dungeon_ruinas']}
+  ,corujaBruma:{id:'corujaBruma',name:'Coruja da Bruma',icon:'🦉',color:'#c9d6a7',hp:68,damage:9,speed:25,aggro:140,range:22,xp:28,drop:'erva',biomes:['bosque_cinzento','jardim_lume']}
+  ,lodoBrejo:{id:'lodoBrejo',name:'Lodo Errante',icon:'🟢',color:'#8ac69c',hp:82,damage:10,speed:18,aggro:130,range:20,xp:31,drop:'erva',biomes:['brejo_sussurros']}
+  ,raposaCobre:{id:'raposaCobre',name:'Raposa das Dunas',icon:'🦊',color:'#e6a25f',hp:74,damage:11,speed:36,aggro:175,range:23,xp:34,drop:'carne',biomes:['dunas_cobre','campos_dourados']}
+  ,grifoSerra:{id:'grifoSerra',name:'Grifo das Serras',icon:'🦅',color:'#bdc7d0',hp:110,damage:15,speed:32,aggro:185,range:27,xp:52,drop:'cristal',biomes:['serras_altas','ilhas_nuvem']}
+  ,linceGelo:{id:'linceGelo',name:'Lince da Geada',icon:'🐈',color:'#bce9f7',hp:105,damage:14,speed:35,aggro:180,range:24,xp:48,drop:'carne',biomes:['tundra_azul']}
+  ,salamandraCinza:{id:'salamandraCinza',name:'Salamandra de Cinza',icon:'🦎',color:'#f08e62',hp:125,damage:16,speed:27,aggro:165,range:23,xp:57,drop:'cristal',biomes:['vulcao_ambar','minas_eco']}
+  ,caranguejoConcha:{id:'caranguejoConcha',name:'Caranguejo de Concha',icon:'🦀',color:'#efa277',hp:94,damage:12,speed:20,aggro:130,range:21,xp:36,drop:'cristal',biomes:['costa_conchas']}
+  ,cervoLume:{id:'cervoLume',name:'Cervo do Lume',icon:'🦌',color:'#d8c0ef',hp:130,damage:17,speed:33,aggro:190,range:25,xp:62,drop:'semente',biomes:['jardim_lume']}
+  ,ancestralBosque:{id:'ancestralBosque',name:'Ancião de Brumafria',icon:'🌳',color:'#bdd889',hp:1900,damage:32,speed:24,aggro:260,range:40,xp:560,drop:'semente',boss:true,biomes:['bosque_cinzento']}
+  ,rainhaBrejo:{id:'rainhaBrejo',name:'Rainha das Águas Paradas',icon:'🪷',color:'#9be0bf',hp:2100,damage:35,speed:22,aggro:265,range:42,xp:610,drop:'cristal',boss:true,biomes:['brejo_sussurros']}
+  ,colossoDuna:{id:'colossoDuna',name:'Colosso de Cobre',icon:'🦂',color:'#e4a66c',hp:2300,damage:37,speed:25,aggro:275,range:43,xp:660,drop:'cristal',boss:true,biomes:['dunas_cobre']}
+  ,touroHorizonte:{id:'touroHorizonte',name:'Touro do Horizonte',icon:'🐂',color:'#dfc16f',hp:2250,damage:36,speed:30,aggro:270,range:42,xp:640,drop:'carne',boss:true,biomes:['campos_dourados']}
+  ,serpeTrovão:{id:'serpeTrovão',name:'Serpe do Trovão',icon:'🐉',color:'#adc9db',hp:2500,damage:40,speed:26,aggro:280,range:45,xp:700,drop:'cristal',boss:true,biomes:['serras_altas']}
+  ,ursoAzul:{id:'ursoAzul',name:'Urso das Lanternas',icon:'🐻‍❄️',color:'#c8eff8',hp:2600,damage:41,speed:25,aggro:280,range:43,xp:730,drop:'carne',boss:true,biomes:['tundra_azul']}
+  ,dragoCaldeira:{id:'dragoCaldeira',name:'Drago da Caldeira',icon:'🐲',color:'#ff9d64',hp:2850,damage:44,speed:28,aggro:290,range:46,xp:780,drop:'cristal',boss:true,biomes:['vulcao_ambar']}
+  ,leviataConchas:{id:'leviataConchas',name:'Leviatã das Conchas',icon:'🐋',color:'#91dbe1',hp:2200,damage:36,speed:23,aggro:270,range:42,xp:640,drop:'erva',boss:true,biomes:['costa_conchas']}
+  ,guardiaoMinas:{id:'guardiaoMinas',name:'Guardião das Minas do Eco',icon:'🗿',color:'#c8bddd',hp:2450,damage:39,speed:21,aggro:275,range:43,xp:690,drop:'cristal',boss:true,biomes:['minas_eco']}
+  ,maeLume:{id:'maeLume',name:'Mãe das Flores de Luz',icon:'🌺',color:'#e2c0f5',hp:2600,damage:40,speed:27,aggro:280,range:43,xp:740,drop:'semente',boss:true,biomes:['jardim_lume']}
+  ,reiNuvens:{id:'reiNuvens',name:'Rei do Arquipélago',icon:'🦅',color:'#d2e5ff',hp:2900,damage:45,speed:31,aggro:295,range:47,xp:800,drop:'cristal',boss:true,biomes:['ilhas_nuvem']}
 };
 

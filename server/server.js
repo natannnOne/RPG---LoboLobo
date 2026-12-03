@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 16612)
+Total output lines: 490
+
 import express from 'express';
 import http from 'http';
 import crypto from 'crypto';
@@ -125,10 +128,10 @@ function castSkill(p, key, aim={}) {
     if(key==='F'&&classFamily(p)==='caboclo'){p.speedBuffUntil=Date.now()+6000;p.sock.emit('you:update',{speedBuffUntil:p.speedBuffUntil});heal(p,skill.heal||0);}
     if(['dash','dashHit','shield'].includes(skill.type)){const map=buildMap(p.map),dist=Math.min(skill.range,len||skill.range);let safe=0;for(let step=8;step<=dist;step+=8){if(collides(map,originX+dx*step,originY+dy*step))break;safe=step;}if(safe&&!collides(map,originX+dx*Math.min(dist,safe+8),originY+dy*Math.min(dist,safe+8)))safe=Math.min(dist,safe+8);dashEndX=originX+dx*safe;dashEndY=originY+dy*safe;if(safe)teleport(p,dashEndX,dashEndY);if(skill.shield){p.shield=Math.min(60,p.shield+skill.shield);p.shieldUntil=Date.now()+skill.duration;p.sock.emit('you:update',{shield:p.shield});floatNumber(p,'+'+skill.shield,'shield');}}
     if(key==='E'&&classFamily(p)==='pombaGira')p.slowUntil=0;
-    const area=['circle','zone','heal'].includes(skill.type),ally=skill.type==='heal',isOutside=['house','jail','staff'].includes(p.map);
+    const area=['circle','zone','heal'].includes(skill.type),ally=skill.type==='heal',isOutside=['house','jail','staff'].includes(p.map),pvpAllowed=!!BIOMES[p.map]?.pvp;
     const hits=(rx,ry,dist)=>area?dist<=skill.range:skill.type==='dashHit'?Math.hypot(originX+rx-dashEndX,originY+ry-dashEndY)<42:skill.type==='line'?(rx*dx+ry*dy)>=0&&(rx*dx+ry*dy)<=skill.range&&Math.abs(rx*dy-ry*dx)<24:['cone','shot'].includes(skill.type)?dist<=skill.range+20&&rx*dx+ry*dy>0&&Math.abs(rx*dy-ry*dx)<(skill.type==='cone'?48:20):false;
     for(const t of players.values()){
-      if(t===p||t.map!==p.map||t.invisible||t.hp<=0||isOutside)continue;
+      if(t===p||t.map!==p.map||t.invisible||t.hp<=0||isOutside||!pvpAllowed)continue;
       const rx=t.x-originX,ry=t.y-originY,dist=Math.hypot(rx,ry);
       if(ally){if(dist<=skill.range)heal(t,skill.heal||0);continue;}
       if(hits(rx,ry,dist)){damage({...p,dir:aimDir},t,skill.damage||0,'damage',(skill.type==='shot'||(key==='E'&&classFamily(p)==='pombaGira'))?5:0);if(skill.type==='zone'){t.slowUntil=Date.now()+(skill.duration||3000);t.sock.emit('you:update',{slowUntil:t.slowUntil});}if(skill.type==='line'){t.defenseDownUntil=Date.now()+3500;t.sock.emit('you:update',{defenseDownUntil:t.defenseDownUntil});}}
@@ -138,13 +141,13 @@ function castSkill(p, key, aim={}) {
       else for(const m of mobsByMap.get(p.map)||[]){if(!m.alive)continue;const rx=m.x-originX,ry=m.y-originY,dist=Math.hypot(rx,ry);if(hits(rx,ry,dist)){mobDamage(p,m,skill.damage||0);if(skill.type==='zone'&&classFamily(p)==='pretoVelho')m.slowUntil=Date.now()+(skill.duration||3000);if((skill.type==='zone'&&classFamily(p)==='pombaGira')||skill.type==='line')m.defenseDownUntil=Date.now()+3500;if(skill.type==='shot'||(key==='E'&&classFamily(p)==='pombaGira')){m.x+=dx*7;m.y+=dy*7;}}}
     }
     if(key==='F'&&classFamily(p)==='caboclo'){
-      for(const t of players.values())if(t!==p&&t.map===p.map&&!t.invisible&&Math.hypot(t.x-originX,t.y-originY)<=skill.range){t.speedBuffUntil=Date.now()+6000;t.sock.emit('you:update',{speedBuffUntil:t.speedBuffUntil});const d=Math.hypot(t.x-originX,t.y-originY)||1,x=t.x+(t.x-originX)/d*22,y=t.y+(t.y-originY)/d*22;if(!collides(buildMap(t.map),x,y))teleport(t,x,y);}
+      for(const t of players.values())if(pvpAllowed&&t!==p&&t.map===p.map&&!t.invisible&&Math.hypot(t.x-originX,t.y-originY)<=skill.range){t.speedBuffUntil=Date.now()+6000;t.sock.emit('you:update',{speedBuffUntil:t.speedBuffUntil});const d=Math.hypot(t.x-originX,t.y-originY)||1,x=t.x+(t.x-originX)/d*22,y=t.y+(t.y-originY)/d*22;if(!collides(buildMap(t.map),x,y))teleport(t,x,y);}
       for(const m of mobsByMap.get(p.map)||[])if(m.alive&&Math.hypot(m.x-originX,m.y-originY)<=skill.range){const d=Math.hypot(m.x-originX,m.y-originY)||1;m.x+=(m.x-originX)/d*24;m.y+=(m.y-originY)/d*24;}
     }
   }, ['zone','line','cone','circle','heal'].includes(skill.type)?380:skill.type==='shot'?220:90);
   if(skill.type==='zone'&&skill.duration>1000){for(let t=1000;t<skill.duration;t+=1000)setTimeout(()=>{
     if(!players.has(p.id)||p.map!==castMap)return;
-    for(const target of players.values())if(target!==p&&target.map===castMap&&!target.invisible&&Math.hypot(target.x-originX,target.y-originY)<=skill.range){damage(p,target,skill.damage||0,'damage',0);if(classFamily(p)==='pombaGira'){target.defenseDownUntil=Date.now()+1800;target.sock.emit('you:update',{defenseDownUntil:target.defenseDownUntil});}if(classFamily(p)==='pretoVelho'){target.slowUntil=Date.now()+1200;target.sock.emit('you:update',{slowUntil:target.slowUntil});}}
+    for(const target of players.values())if(BIOMES[castMap]?.pvp&&target!==p&&target.map===castMap&&!target.invisible&&Math.hypot(target.x-originX,target.y-originY)<=skill.range){damage(p,target,skill.damage||0,'damage',0);if(classFamily(p)==='pombaGira'){target.defenseDownUntil=Date.now()+1800;target.sock.emit('you:update',{defenseDownUntil:target.defenseDownUntil});}if(classFamily(p)==='pretoVelho'){target.slowUntil=Date.now()+1200;target.sock.emit('you:update',{slowUntil:target.slowUntil});}}
     for(const m of mobsByMap.get(castMap)||[])if(m.alive&&Math.hypot(m.x-originX,m.y-originY)<=skill.range)mobDamage(p,m,skill.damage||0);
   },t);}
 }
@@ -198,149 +201,7 @@ for(const [mapId,edits] of Object.entries(savedWorldEdits)){const map=buildMap(m
 function mobDamage(p,m,amount){
   if(!m?.alive)return;const finalDamage=Math.round(amount*(m.defenseDownUntil>Date.now()?1.2:1));m.hp=Math.max(0,m.hp-finalDamage);toMap(m.map,'monster:hit',{id:m.id,hp:m.hp,maxHp:m.maxHp,by:p.id},{target:p});
   if(m.hp>0)return;
-  m.alive=false;m.respawnAt=Date.now()+(MONSTERS[m.type].boss?90000:18000);p.xp+=MONSTERS[m.type].xp;p.gralats+=10+MONSTERS[m.type].xp;p.kills++;
-  if(p.questId&&QUESTS[p.questId]?.target==='kill'){p.questProgress=Math.min(QUESTS[p.questId].count,p.questProgress+1);p.sock.emit('quest:update',{questId:p.questId,questProgress:p.questProgress});}
-  const drop=MONSTERS[m.type].drop;p.inventory[drop]=(p.inventory[drop]||0)+1;
-  savePlayer(p);
-  const unlock='';
-  toMap(m.map,'monster:death',{id:m.id,boss:!!MONSTERS[m.type].boss});p.sock.emit('toast',{text:`${MONSTERS[m.type].name} derrotado · +${MONSTERS[m.type].xp} XP · ${ITEMS[drop].name}${unlock}`,kind:'success'});youUpdate(p);
-  log('pve',`${p.name} derrotou ${MONSTERS[m.type].name} em ${m.map}`);
-}
-
-function removePlayer(p, why) {
-  if (!players.delete(p.id)) return;
-  rcSubs.delete(p.id);
-  toMap(p.map, 'player:leave', { id: p.id }, { target: p });
-  savePlayer(p);
-  log('conn', `${p.name} saiu (${why})`);
-}
-function savePlayer(p){db.saveAccount({name:p.name,pass:p.pass,gralats:p.gralats,appearance:p.appearance,classId:p.classId,inventory:p.inventory,mounts:p.mounts,mountId:p.mountId,xp:p.xp,kills:p.kills,questId:p.questId,questProgress:p.questProgress,completedQuests:p.completedQuests,dailyClaims:p.dailyClaims,ownedHats:p.ownedHats,ownedShields:p.ownedShields,ownedClasses:p.ownedClasses,ownedGear:p.ownedGear,equipment:p.equipment,visitedMaps:p.visitedMaps});}
-
-// ───────────────────────── conexões ─────────────────────────
-io.on('connection', sock => {
-  const ip = sock.handshake.address;
-
-  sock.on('login', (d, ack) => {
-    if (typeof ack !== 'function' || players.has(sock.id)) return;
-    const name = String(d?.name ?? '').trim(), key = name.toLowerCase(), pw = String(d?.password ?? '');
-    if (!/^[A-Za-z0-9_]{3,14}$/.test(name)) return ack({ ok: false, error: 'Nome inválido (3–14 letras/números/_).' });
-    if (db.isBanned(name)) return ack({ ok: false, error: 'Esta conta está banida.' });
-    if ([...players.values()].some(p => p.name.toLowerCase() === key)) return ack({ ok: false, error: 'Este nome já está online.' });
-    const isStaff = key in STAFF;
-    const existingAccount=db.getAccount(name);let acc = existingAccount ?? { name, pass: null, gralats: 100, appearance: normalizeAppearance(d?.appearance) };
-    if (isStaff) { if (pw !== STAFF[key]) return ack({ ok: false, error: 'Senha de staff incorreta.' }); }
-    else if (acc.pass) { if (!verify(pw, acc.pass)) return ack({ ok: false, error: 'Senha incorreta.' }); }
-    else if (pw) acc.pass = hash(pw);
-
-    const starterGear=['espada_madeira','tunica_viajante','botas_couro'],legacyWeapon=existingAccount&& !Array.isArray(acc.ownedGear)?Object.values(GEAR).find(g=>g.slot==='weapon'&&g.appearance===acc.appearance?.sword)?.id:null,ownedGear=[...new Set([...starterGear,...(Array.isArray(acc.ownedGear)?acc.ownedGear.filter(id=>GEAR[id]):[]),...(legacyWeapon?[legacyWeapon]:[])])],equipment={weapon:acc.equipment?.weapon,armor:acc.equipment?.armor,boots:acc.equipment?.boots,amulet:acc.equipment?.amulet};
-    equipment.weapon=ownedGear.includes(equipment.weapon)?equipment.weapon:(legacyWeapon&&ownedGear.includes(legacyWeapon)?legacyWeapon:'espada_madeira');equipment.armor=ownedGear.includes(equipment.armor)?equipment.armor:'tunica_viajante';equipment.boots=ownedGear.includes(equipment.boots)?equipment.boots:'botas_couro';equipment.amulet=ownedGear.includes(equipment.amulet)?equipment.amulet:null;
-    const appearance=normalizeAppearance(acc.appearance),weapon=GEAR[equipment.weapon],armor=GEAR[equipment.armor];if(weapon?.appearance!==undefined)appearance.sword=weapon.appearance;if(armor?.look)Object.assign(appearance,armor.look);
-    const p = { id: sock.id, sock, ip, name, pass: acc.pass, role: isStaff ? 'staff' : 'player', map: null, x: 0, y: 0, dir: 'down', state: 'idle',
-      appearance, equipment, ownedGear, gralats: acc.gralats, hp: 100, maxHp: 100, speedMult: 1, invisible: false, jailed: false,
-      ping: 0, lastMove: Date.now(), lastAtk: 0, chatTimes: [], classId: CLASSES[acc.classId]?acc.classId:DEFAULT_CLASS, lastClassChange:0, cooldowns: {}, shield: 0, shieldUntil: 0, speedBuffUntil: 0, slowUntil: 0, defenseDownUntil: 0,
-      inventory:{pocao:2,erva:1,...(acc.inventory||{})},mounts:Array.isArray(acc.mounts)?acc.mounts.filter(id=>MOUNTS[id]):['jaguatirica'],mountId:acc.mounts?.includes(acc.mountId)?acc.mountId:null,xp:Math.max(0,+acc.xp||0),kills:Math.max(0,+acc.kills||0),lastPassiveHeal:0,questId:QUESTS[acc.questId]?acc.questId:null,questProgress:Math.max(0,+acc.questProgress||0),completedQuests:Array.isArray(acc.completedQuests)?acc.completedQuests.filter(id=>QUESTS[id]):[],dailyClaims:acc.dailyClaims&&typeof acc.dailyClaims==='object'?acc.dailyClaims:{},ownedHats:Array.isArray(acc.ownedHats)?acc.ownedHats:[0,1,2,3],ownedShields:Array.isArray(acc.ownedShields)?acc.ownedShields:[1,2],ownedClasses:Array.isArray(acc.ownedClasses)?acc.ownedClasses.filter(id=>CLASSES[id]):CLASS_ORDER.slice(0,4),visitedMaps:Array.isArray(acc.visitedMaps)?acc.visitedMaps.filter(id=>BIOMES[id]):[] };
-    players.set(sock.id, p);
-    const s = spawnOf('overworld');
-    ack({ ok: true });
-    changeMap(p, 'overworld', s.x, s.y);
-    log('conn', `${name} entrou (${p.role}) ip=${ip}`);
-  });
-
-  // Movimento: o cliente prediz; o servidor valida velocidade + colisão e corrige se trapacear/dessincronizar.
-  sock.on('move', m => {
-    const p = players.get(sock.id); if (!p || !m) return;
-    if(p.doorTransition)return;
-    const now = Date.now(), dt = Math.min((now - p.lastMove) / 1000, 0.5); p.lastMove = now;
-    const nx = +m.x, ny = +m.y; if (!Number.isFinite(nx) || !Number.isFinite(ny)) return;
-    const map = buildMap(p.map);
-    const slow=p.slowUntil>Date.now()?0.62:1, nature=classSpeed(p,nx,ny);
-    if (Math.hypot(nx - p.x, ny - p.y) > BASE_SPEED * nature * p.speedMult * slow * dt * 1.4 + 6 || (!p.noClip&&collides(map, nx, ny))) return sock.emit('you:correct', { x: p.x, y: p.y });
-    p.x = nx; p.y = ny;
-    if(p.shieldUntil&&p.shieldUntil<Date.now()&&p.shield){p.shield=0;p.sock.emit('you:update',{shield:0});}
-    if(classFamily(p)==='caboclo'&&['overworld','mata'].includes(p.map)){const tx=Math.floor(nx/TILE),ty=Math.floor(ny/TILE),tile=map.ground[ty*map.w+tx];if([G.GRASS,G.GRASS2].includes(tile)&&Date.now()-p.lastPassiveHeal>3000){p.lastPassiveHeal=Date.now();heal(p,2,'heal');}}
-    if (m.d in DIRS) p.dir = m.d;
-    if (STATES.has(m.s)) p.state = m.s;
-    const tx = Math.floor(nx / TILE), ty = Math.floor(ny / TILE);
-    const w = map.warps.find(w => w.x === tx && w.y === ty);
-  const enterableDoor=w&&(MAP_IDS.includes(w.to)&&['house','shop','smith','inn','stable','sanctuary'].includes(w.to)||(['house','shop','smith','inn','stable','sanctuary'].includes(p.map)&&w.to==='overworld'));
-    if (w && !p.jailed && !enterableDoor) {
-      if(w.to==='presente'){p.sock.emit('toast',{text:'A Ilha dos Eventos só pode ser acessada por teleporte da Staff.',kind:'warn'});return;}
-      changeMap(p, w.to, w.tx * TILE + TILE / 2, w.ty * TILE + TILE / 2);
-    }
-  });
-
-  sock.on('door:use',()=>{
-    const p=players.get(sock.id);if(!p||p.jailed||p.doorTransition)return;
-    const interiors=['house','shop','smith','inn','stable','sanctuary'],map=buildMap(p.map),doors=map.warps.filter(w=>interiors.includes(w.to)||(interiors.includes(p.map)&&w.to==='overworld')).map(w=>({w,d:Math.hypot(p.x-(w.x*TILE+TILE/2),p.y-(w.y*TILE+TILE/2))})).sort((a,b)=>a.d-b.d),near=doors[0];
-    if(!near||near.d>34)return p.sock.emit('toast',{text:'Chegue até a soleira para usar a porta.',kind:'warn'});
-    const {w}=near,from=p.map,doorX=w.x*TILE+TILE/2,doorY=w.y*TILE+TILE/2;
-    if(near.d>52)return p.sock.emit('toast',{text:'Aproxime-se pela entrada para usar esta porta.',kind:'warn'});
-    if(near.d>34){const steps=Math.ceil(near.d/8);for(let i=1;i<steps;i++){const x=p.x+(doorX-p.x)*i/steps,y=p.y+(doorY-p.y)*i/steps;if(collides(map,x,y))return p.sock.emit('toast',{text:'Aproxime-se pelo caminho livre até a porta.',kind:'warn'});}teleport(p,doorX,doorY);}
-    p.doorTransition=true;
-    if(interiors.includes(w.to)){const outside=nearestWalkable(map,w.x*TILE+TILE/2,(w.y+1)*TILE+TILE/2);p.interiorReturn={mapId:from,x:outside.x,y:outside.y};}
-    toMap(from,'door:opening',{x:w.x*TILE+TILE/2,y:w.y*TILE+TILE/2,to:w.to},{target:p});
-    setTimeout(()=>{
-      if(players.get(p.id)!==p||p.map!==from){p.doorTransition=false;return;}
-      if(interiors.includes(from)&&w.to==='overworld'&&p.interiorReturn){const dest=p.interiorReturn,mapId=MAP_IDS.includes(dest.mapId)&&!interiors.includes(dest.mapId)?dest.mapId:'overworld',target=buildMap(mapId),pos=nearestWalkable(target,dest.x,dest.y);p.interiorReturn=null;changeMap(p,mapId,pos.x,pos.y);}
-      else changeMap(p,w.to,w.tx*TILE+TILE/2,w.ty*TILE+TILE/2);
-      p.doorTransition=false;
-    },230);
-  });
-
-  sock.on('attack', () => {
-    const p = players.get(sock.id), now = Date.now(); if (!p || now - p.lastAtk < 400) return; p.lastAtk = now;
-    toMap(p.map, 'attack', { id: p.id }, { target: p, except: p });
-    if (p.map === 'house'||p.map==='jail'||p.map==='staff') return;
-    const v = DIRS[p.dir];
-    for (const o of players.values()) {
-      if (o === p || o.map !== p.map || o.invisible) continue;
-      const dx = o.x - p.x, dy = o.y - p.y, fwd = dx * v[0] + dy * v[1], side = Math.abs(dx * v[1] - dy * v[0]);
-      if (fwd > 0 && fwd < 26 && side < 14) {
-        if(classFamily(p)==='exu'){for(const key of Object.keys(p.cooldowns))p.cooldowns[key]=Math.max(Date.now(),p.cooldowns[key]-350);p.sock.emit('you:update',{cooldowns:p.cooldowns});}
-        damage(p,o,8+gearStats(p).attack,'damage',6);
-      }
-    }
-    for(const m of mobsByMap.get(p.map)||[]){if(!m.alive)continue;const dx=m.x-p.x,dy=m.y-p.y,fwd=dx*v[0]+dy*v[1],side=Math.abs(dx*v[1]-dy*v[0]);if(fwd>0&&fwd<42&&side<18)mobDamage(p,m,16+gearStats(p).attack);}
-  });
-
-  sock.on('chat', text => {
-    const p = players.get(sock.id); if (!p || typeof text !== 'string') return;
-    text = text.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 120); if (!text) return;
-    const now = Date.now(); p.chatTimes = p.chatTimes.filter(t => now - t < 4000);
-    if (p.chatTimes.length >= 4) return sock.emit('toast', { text: 'Devagar! Você está falando rápido demais.', kind: 'warn' });
-    p.chatTimes.push(now);
-    toMap(p.map, 'chat', { id: p.id, name: p.name, text }, { target: p });
-    mirrorChatToDiscord(p,text);
-    log('chat', `[${p.map}] ${p.name}: ${text}`);
-  });
-  sock.on('chat:private',({to,message}={})=>{const p=players.get(sock.id);if(!p||typeof to!=='string'||typeof message!=='string')return;const text=message.replace(/[\u0000-\u001f]/g,'').trim().slice(0,120),targetName=to.trim().replace(/^@/,'').toLowerCase();if(!text||!targetName)return;const now=Date.now();p.chatTimes=p.chatTimes.filter(t=>now-t<4000);if(p.chatTimes.length>=4)return p.sock.emit('toast',{text:'Devagar! Você está falando rápido demais.',kind:'warn'});p.chatTimes.push(now);const target=[...players.values()].find(o=>o.name.toLowerCase()===targetName);if(!target)return p.sock.emit('toast',{text:'Esse jogador não está online.',kind:'warn'});const packet={id:p.id,name:p.name,to:target.name,text,private:true};p.sock.emit('chat:private',packet);if(target!==p)target.sock.emit('chat:private',packet);log('chat',`[privado] ${p.name} → ${target.name}`);});
-  sock.on('emote', e => { const p = players.get(sock.id); if (p && EMOTES.has(e)) toMap(p.map, 'emote', { id: p.id, e }, { target: p }); });
-  sock.on('appearance', a => {
-    const p = players.get(sock.id); if (!p) return;
-    const next=normalizeAppearance(a);if(!p.ownedHats.includes(next.hat))next.hat=p.appearance.hat;if(!p.ownedShields.includes(next.shield))next.shield=p.appearance.shield;p.appearance=next;toMap(p.map, 'player:update', { id: p.id, app: p.appearance }, { target: p });savePlayer(p);
-  });
-  sock.on('gear:equip',id=>{const p=players.get(sock.id),item=GEAR[id];if(!p||!item||!p.ownedGear.includes(id)||p.jailed)return;p.equipment[item.slot]=id;if(item.appearance!==undefined)p.appearance=normalizeAppearance({...p.appearance,sword:item.appearance});if(item.look)p.appearance=normalizeAppearance({...p.appearance,...item.look});youUpdate(p);p.sock.emit('appearance',p.appearance);toMap(p.map,'player:update',{id:p.id,app:p.appearance,gear:p.equipment},{target:p});savePlayer(p);p.sock.emit('toast',{text:`Equipado: ${item.name}`,kind:'success'});});
-  sock.on('class:select', id => {const p=players.get(sock.id);if(!p||!CLASSES[id]||p.jailed||p.classId===id)return;if(p.role!=='staff'&&p.map!=='sanctuary')return p.sock.emit('toast',{text:'A troca de arquétipo acontece no Santuário de Firmeza.',kind:'warn'});if(p.role!=='staff'&&!p.ownedClasses.includes(id))return p.sock.emit('toast',{text:'Desbloqueie esta manifestação no Mercado de Graalia.',kind:'warn'});const now=Date.now();if(now-p.lastClassChange<12000)return p.sock.emit('class:rejected',{remaining:12000-(now-p.lastClassChange)});p.lastClassChange=now;p.classId=id;p.cooldowns={};p.sock.emit('you:update',{classId:id,cooldowns:p.cooldowns});toMap(p.map,'player:update',{id:p.id,classId:id},{target:p});savePlayer(p);log('class',`${p.name} escolheu ${getClass(id).name}`);});
-  sock.on('skill:cast',({key,aim}={})=>{const p=players.get(sock.id);if(p)castSkill(p,key,aim);});
-  sock.on('item:use',id=>{const p=players.get(sock.id),item=ITEMS[id];if(!p||!item||!p.inventory[id])return;if(item.use==='heal'){if(p.hp>=p.maxHp)return p.sock.emit('toast',{text:'Sua vitalidade já está cheia.',kind:'warn'});p.inventory[id]--;heal(p,item.value);youUpdate(p);}else if(item.use==='trade'){p.inventory[id]--;p.gralats+=item.value;youUpdate(p);}savePlayer(p);});
-  sock.on('mount:toggle',id=>{const p=players.get(sock.id);if(!p||p.jailed)return;if(p.mountId===id)p.mountId=null;else if(MOUNTS[id]&&p.mounts.includes(id))p.mountId=id;else return p.sock.emit('toast',{text:'Essa montaria ainda não foi domada.',kind:'warn'});p.sock.emit('you:update',{mountId:p.mountId});toMap(p.map,'player:update',{id:p.id,mountId:p.mountId},{target:p});});
-  sock.on('mount:buy',id=>{const p=players.get(sock.id),m=MOUNTS[id];if(!p||!m||p.jailed)return;if(p.map!=='stable')return p.sock.emit('toast',{text:'Visite o Estábulo de Graalia para adquirir montarias.',kind:'warn'});if(p.mounts.includes(id))return p.sock.emit('toast',{text:'Essa montaria já está no seu estábulo.',kind:'warn'});if(p.gralats<m.price)return p.sock.emit('toast',{text:'Axé insuficiente para esta montaria.',kind:'warn'});p.gralats-=m.price;p.mounts.push(id);savePlayer(p);youUpdate(p);p.sock.emit('toast',{text:`${m.name} agora está no seu estábulo.`,kind:'success'});});
-  sock.on('map:travel',id=>{const p=players.get(sock.id);if(!p||!BIOMES[id]||BIOMES[id].event||BIOMES[id].dungeon||!BIOMES[p.map]||p.jailed)return;const target=buildMap(id);const s=target.spawn;changeMap(p,id,s.x,s.y);if(p.questId&&QUESTS[p.questId]?.target==='travel'&&id!== 'overworld'){p.questProgress=1;p.sock.emit('quest:update',{questId:id,questProgress:1});}log('travel',`${p.name} viajou para ${target.name}`);savePlayer(p);});
-  sock.on('map:return',()=>{const p=players.get(sock.id);if(!p||p.jailed)return;const interiors=['house','shop','smith','inn','stable','sanctuary'];if(interiors.includes(p.map)&&p.interiorReturn){const dest=p.interiorReturn,mapId=MAP_IDS.includes(dest.mapId)&&!interiors.includes(dest.mapId)?dest.mapId:'overworld',map=buildMap(mapId),pos=nearestWalkable(map,dest.x,dest.y);p.interiorReturn=null;changeMap(p,mapId,pos.x,pos.y);p.sock.emit('toast',{text:'Você saiu do interior.',kind:'success'});savePlayer(p);return;}const s=spawnOf('overworld');const safe=nearestWalkable(buildMap('overworld'),s.x,s.y);if(p.map==='overworld')teleport(p,safe.x,safe.y);else changeMap(p,'overworld',safe.x,safe.y);p.sock.emit('toast',{text:'Você voltou à Ilha Principal.',kind:'success'});savePlayer(p);});
-  const questStatus=(p,q)=>{if(!q)return'none';if(p.questId===q.id)return p.questProgress>=q.count?'ready':'active';if(p.questId)return'busy';if(q.daily?(p.dailyClaims[q.id]===Math.floor(Date.now()/86400000)):(p.completedQuests||[]).includes(q.id))return'completed';return'available';};
-  const sendNpcDialog=(p,npc,text='')=>{const q=npc.questId?QUESTS[npc.questId]:null,status=questStatus(p,q),t=String(text||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();let message=npc.greeting;
-    if(t){if(/miss|jornada|tarefa|ajud/.test(t)){message=q?`${q.description} ${q.objective}.`:`${npc.greeting} Posso conversar sobre caminhos, equipamentos e aventuras.`;}
-      else if(/quem|nome|voce|historia/.test(t))message=npc.id==='bento'?'Sou Bento, um guia boiadeiro fictício de Graalia. Caminho com firmeza, respeito e cuidado por quem cruza estas trilhas.':`Sou ${npc.name}, ${npc.title.toLowerCase()}. Gosto de ajudar quem viaja por Graalia.`;
-      else if(/boiadeir|campina|classe|guia/.test(t))message=npc.id==='bento'?'A classe Boiadeiro abre caminhos com laço, investida e proteção. Complete minha trilha para receber essa manifestação de fantasia.':'Boiadeiro é uma das manifestações de fantasia de Graalia, inspirada com respeito na linha dos guias boiadeiros.';
-      else if(/mont|cavalo|lobo|jaguatirica/.test(t))message='Abra o botão 🐾 Montaria na HUD para escolher um companheiro que já tenha domado. A montaria acompanha seus passos e aumenta sua velocidade.';
-      else if(/obrig|valeu|grato/.test(t))message='Axé no seu caminho. Volte quando precisar de orientação.';
-      else if(status==='ready')message='Você cumpriu o combinado. Fale comigo para receber sua recompensa.';
-      else if(status==='active')message=`Sua jornada segue em ${Math.min(p.questProgress,q.count)}/${q.count}. Continue no seu ritmo; estarei por aqui.`;
-      else message='Entendi. Posso orientar sobre missões, caminhos, montarias ou sobre a minha história. O que gostaria de saber?';}
-    if(status==='active'&&!t)message=`${npc.greeting} Sua jornada “${q.name}” está em ${Math.min(p.questProgress,q.count)}/${q.count}.`;
-    if(status==='ready'&&!t)message=`${npc.greeting} Você completou “${q.name}”. Volte comigo para receber a recompensa.`;
-    if(status==='busy'&&q)message=`${npc.greeting} Vejo que você já está em outra jornada. Conclua-a e depois podemos seguir juntos.`;
-    p.sock.emit('npc:dialog',{npcId:npc.id,name:npc.name,title:npc.title,icon:npc.icon,color:npc.color,message,quest:q?{id:q.id,name:q.name,description:q.description,objective:q.objective,count:q.count,reward:q.reward}:null,status,progress:q&&p.questId===q.id?p.questProgress:0});};
+  m.alive=false;m.respawnAt=Date.now()+(MONSTERS[m.ty…4612 tokens truncated…escription,objective:q.objective,count:q.count,reward:q.reward}:null,status,progress:q&&p.questId===q.id?p.questProgress:0});};
   const acceptQuest=(p,id)=>{const q=QUESTS[id],day=Math.floor(Date.now()/86400000);if(!q||p.questId)return false;if(q.daily?(p.dailyClaims[id]===day):(p.completedQuests||[]).includes(id))return false;p.questId=id;p.questProgress=0;p.sock.emit('quest:update',{questId:id,questProgress:0});savePlayer(p);p.sock.emit('toast',{text:`Jornada aceita: ${q.name}`,kind:'success'});return true;};
   const claimQuest=p=>{const q=p&&QUESTS[p.questId];if(!q||p.questProgress<q.count)return false;p.gralats+=q.reward.axe;p.xp+=q.reward.xp;if(q.reward.item)p.inventory[q.reward.item]=(p.inventory[q.reward.item]||0)+q.reward.amount;if(q.reward.classId){p.ownedClasses=[...new Set([...p.ownedClasses,q.reward.classId])];p.sock.emit('you:update',{ownedClasses:p.ownedClasses});}if(q.daily)p.dailyClaims[q.id]=Math.floor(Date.now()/86400000);else p.completedQuests.push(q.id);p.questId=null;p.questProgress=0;youUpdate(p);p.sock.emit('toast',{text:`Jornada concluída · +${q.reward.axe} Axé · +${q.reward.xp} XP${q.reward.classId?' · nova manifestação desbloqueada':''}`,kind:'success'});savePlayer(p);return true;};
   sock.on('npc:interact',id=>{const p=players.get(sock.id),npc=NPCS[id];if(!p||!npc||p.jailed||p.map!==npc.map)return;if(Math.hypot(p.x-(npc.x*TILE+8),p.y-(npc.y*TILE+8))>54)return sock.emit('toast',{text:'Chegue um pouco mais perto para conversar.',kind:'warn'});sendNpcDialog(p,npc);});

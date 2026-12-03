@@ -54,6 +54,8 @@ export default class GameScene extends Phaser.Scene {
       mangue:this.add.particles(0,0,'t_wave',{x:{min:0,max:W},y:{min:0,max:H},frequency:1250,lifespan:1500,speedY:{min:-5,max:-1},speedX:{min:-3,max:3},scale:{start:.8,end:.25},alpha:{start:.55,end:0},tint:[0x9ceaff,0x66cde4]}).setScrollFactor(0).setDepth(8500).stop(),
       sertao:this.add.particles(0,0,'t_dust',{x:{min:0,max:W},y:{min:0,max:H},frequency:1050,lifespan:2100,speedX:{min:-5,max:9},speedY:{min:-4,max:1},scale:{start:.65,end:.12},alpha:{start:.35,end:0},tint:[0xe7cb8b,0xf1dcaa]}).setScrollFactor(0).setDepth(8500).stop(),
       astral:this.add.particles(0,0,'t_star',{x:{min:0,max:W},y:{min:0,max:H},frequency:980,lifespan:2400,speedY:{min:-5,max:2},speedX:{min:-3,max:3},scale:{start:.7,end:.2},alpha:{start:.72,end:0},tint:[0xe3d5ff,0x9ee8ff]}).setScrollFactor(0).setDepth(8500).stop(),
+      winter:this.add.particles(0,0,'t_spark',{x:{min:0,max:W},y:-8,frequency:170,lifespan:7200,speedX:{min:-12,max:9},speedY:{min:13,max:27},scale:{start:.8,end:.25},alpha:{start:.68,end:0},tint:[0xe9fbff,0xa8dcf2]}).setScrollFactor(0).setDepth(8500).stop(),
+      embers:this.add.particles(0,0,'t_spark',{x:{min:0,max:W},y:{min:0,max:H},frequency:235,lifespan:3000,speedX:{min:-15,max:12},speedY:{min:-24,max:-4},scale:{start:.8,end:.1},alpha:{start:.82,end:0},tint:[0xffad58,0xf15d3c,0xffdb79]}).setScrollFactor(0).setDepth(8500).stop(),
     };
 
     // Iluminação dinâmica: retângulo escuro em tela cheia com "buracos" macios (erase) onde há luz
@@ -102,7 +104,7 @@ export default class GameScene extends Phaser.Scene {
     cam.setBounds((mw - bw) / 2, (mh - bh) / 2, bw, bh).startFollow(this.me.container, true, 0.12, 0.12);
     cam.centerOn(you.x, you.y); cam.fadeIn(250);
     this.leaves.stop();Object.values(this.biomeMotes).forEach(emitter=>emitter.stop());
-    if(this.map.id==='overworld')this.leaves.start();else this.biomeMotes[this.map.id]?.start();
+    if(this.map.id==='overworld'||['bosque_cinzento','campos_dourados'].includes(this.map.id))this.leaves.start();else if(['tundra_azul'].includes(this.map.id))this.biomeMotes.winter.start();else if(['vulcao_ambar'].includes(this.map.id))this.biomeMotes.embers.start();else if(['bosque_cinzento','brejo_sussurros','dunas_cobre','campos_dourados','serras_altas','tundra_azul','vulcao_ambar','costa_conchas','minas_eco','jardim_lume','ilhas_nuvem'].includes(this.map.id)){if(['bosque_cinzento','jardim_lume'].includes(this.map.id))this.biomeMotes.mata.start();else if(['brejo_sussurros','costa_conchas'].includes(this.map.id))this.biomeMotes.mangue.start();else if(['dunas_cobre','campos_dourados','vulcao_ambar'].includes(this.map.id))this.biomeMotes.sertao.start();else this.biomeMotes.astral.start();}else this.biomeMotes[this.map.id]?.start();
   }
   clearWorld() {
     this.autoWalkDoor=null;
@@ -179,7 +181,7 @@ export default class GameScene extends Phaser.Scene {
   buildWorld(map) {
     this.groundKey = buildGround(this, map);
     this.ground = this.add.image(0, 0, this.groundKey + '_a').setOrigin(0).setDepth(0); this.world.push(this.ground);
-    const biomeTint={mata:0xd4ffd3,sertao:0xffe0b0,mangue:0xc7f2f4,astral:0xe2caff};
+    const biomeTint={mata:0xd4ffd3,sertao:0xffe0b0,mangue:0xc7f2f4,astral:0xe2caff,bosque_cinzento:0xdce8c8,brejo_sussurros:0xc0deca,dunas_cobre:0xffd8ae,campos_dourados:0xf2e5ac,serras_altas:0xd0dce8,tundra_azul:0xc6edff,vulcao_ambar:0xf1c5ac,costa_conchas:0xffe4c8,minas_eco:0xcac4db,jardim_lume:0xe3d0f2,ilhas_nuvem:0xe1edff};
     if(biomeTint[map.id])this.ground.setTint(biomeTint[map.id]);
     const add = o => { this.world.push(o); return o; };
     for (let ty = 0; ty < map.h; ty++) for (let tx = 0; tx < map.w; tx++) {
@@ -409,3 +411,4 @@ export default class GameScene extends Phaser.Scene {
     for (const l of this.lights) if (Math.abs(l.x - this.me.x) < W && Math.abs(l.y - this.me.y) < H) carve(l.x, l.y, l.r);
   }
 }
+

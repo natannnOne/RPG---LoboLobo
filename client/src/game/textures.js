@@ -231,7 +231,7 @@ export function buildGround(scene, map) {
   const key = 'gnd_' + map.id;
   if (!scene.textures.exists(key + '_a')) {
     const names = { [G.GRASS]: ['g0','g2'], [G.GRASS2]: ['g1','g3'], [G.SAND]: 'sand', [G.PATH]: ['path','path2','path3'], [G.WOOD]: 'wood', [G.STONE]: 'stone', [G.CLOUD]:'cloud', [G.SKY]:'sky' };
-    const naturalPath=['mata','sertao','mangue','astral'].includes(map.id),pathTiles=new Map();
+    const naturalPath=['mata','sertao','mangue','astral','bosque_cinzento','brejo_sussurros','dunas_cobre','campos_dourados','serras_altas','tundra_azul','vulcao_ambar','costa_conchas','minas_eco','jardim_lume','ilhas_nuvem'].includes(map.id),pathTiles=new Map();
     const pathMask=(tx,ty)=>((ty>0&&map.ground[(ty-1)*map.w+tx]===G.PATH?1:0)|(tx+1<map.w&&map.ground[ty*map.w+tx+1]===G.PATH?2:0)|(ty+1<map.h&&map.ground[(ty+1)*map.w+tx]===G.PATH?4:0)|(tx>0&&map.ground[ty*map.w+tx-1]===G.PATH?8:0));
     const naturalRoad=(tx,ty)=>{const mask=pathMask(tx,ty),id=`${tx},${ty}`;if(!pathTiles.has(id))pathTiles.set(id,dirtTrack((tx*73856093^ty*19349663^map.id.length*83492791)>>>0,mask,map.id));return pathTiles.get(id);};
     ['a', 'b'].forEach((f, fi) => {
@@ -260,3 +260,4 @@ export function buildGround(scene, map) {
   }
   return key;
 }
+

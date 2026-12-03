@@ -5,7 +5,7 @@ export const BASE_SPEED = 80; // px/s
 export const G = { GRASS: 0, GRASS2: 1, WATER: 2, SAND: 3, PATH: 4, WOOD: 5, STONE: 6, CLOUD:7, SKY:8 };
 export const O = { NONE: 0, TREE: 1, ROCK: 2, FLOWER: 3, TORCH: 4, WALL: 5, DOOR: 6, BUSH: 7, PORTAL: 8, CRYSTAL: 9, CACTUS:10, ROOTS:11, FOUNTAIN:12, CHEST:13 };
 const SOLID = new Set([O.TREE, O.ROCK, O.TORCH, O.WALL, O.BUSH, O.CRYSTAL, O.CACTUS, O.ROOTS]);
-export const MAP_IDS = ['overworld', 'mata', 'sertao', 'mangue', 'astral', 'dungeon_ruinas', 'presente', 'house', 'shop', 'smith', 'inn', 'stable', 'sanctuary', 'jail', 'staff'];
+export const MAP_IDS = ['overworld', 'mata', 'sertao', 'mangue', 'astral', 'dungeon_ruinas', 'bosque_cinzento','brejo_sussurros','dunas_cobre','campos_dourados','serras_altas','tundra_azul','vulcao_ambar','costa_conchas','minas_eco','jardim_lume','ilhas_nuvem', 'presente', 'house', 'shop', 'smith', 'inn', 'stable', 'sanctuary', 'jail', 'staff'];
 
 export function mulberry(seed) {
   let a = seed >>> 0;
@@ -127,26 +127,48 @@ const REGION={
   sertao:{name:'Castelo da Pedra · Sertão Dourado',floor:G.SAND,accent:G.PATH,water:0.035,trees:0.015,light:'day',seed:931},
   mangue:{name:'Águas Claras · Porto das Marés',floor:G.GRASS2,accent:G.SAND,water:0.19,trees:0.12,light:'night',seed:1281},
   astral:{name:'Reino da Luz · Aruanda',floor:G.STONE,accent:G.PATH,water:0.02,trees:0.03,light:'night',seed:1847},
-  dungeon_ruinas:{name:'Ruínas do Sol Partido',floor:G.STONE,accent:G.PATH,water:0,trees:0,light:'night',seed:2671}
+  dungeon_ruinas:{name:'Ruínas do Sol Partido',floor:G.STONE,accent:G.PATH,water:0,trees:0,light:'night',seed:2671},
+  bosque_cinzento:{name:'Bosque de Brumafria',floor:G.GRASS,accent:G.PATH,water:.14,trees:.22,light:'day',seed:3187},
+  brejo_sussurros:{name:'Brejo dos Sussurros',floor:G.GRASS2,accent:G.WOOD,water:.32,trees:.1,light:'night',seed:4199},
+  dunas_cobre:{name:'Dunas de Cobre',floor:G.SAND,accent:G.STONE,water:.025,trees:.008,light:'day',seed:5279},
+  campos_dourados:{name:'Campos do Horizonte',floor:G.GRASS2,accent:G.SAND,water:.1,trees:.045,light:'day',seed:6311},
+  serras_altas:{name:'Serras do Trovão',floor:G.STONE,accent:G.PATH,water:.12,trees:.055,light:'day',seed:7451},
+  tundra_azul:{name:'Tundra das Lanternas',floor:G.CLOUD,accent:G.STONE,water:.19,trees:.045,light:'night',seed:8537},
+  vulcao_ambar:{name:'Caldeira Âmbar',floor:G.STONE,accent:G.SAND,water:.025,trees:.01,light:'night',seed:9623},
+  costa_conchas:{name:'Costa das Conchas',floor:G.SAND,accent:G.GRASS,water:.29,trees:.055,light:'day',seed:10729},
+  minas_eco:{name:'Minas do Eco',floor:G.STONE,accent:G.PATH,water:.015,trees:.015,light:'night',seed:11827},
+  jardim_lume:{name:'Jardim do Lume',floor:G.GRASS,accent:G.STONE,water:.08,trees:.09,light:'night',seed:12917},
+  ilhas_nuvem:{name:'Arquipélago das Nuvens',floor:G.CLOUD,accent:G.PATH,water:.17,trees:.04,light:'day',seed:13999}
 };
 function region(id){
-  const cfg=REGION[id],m=make(id,cfg.name,id==='dungeon_ruinas'?72:96,id==='dungeon_ruinas'?72:96,cfg.light),rand=mulberry(cfg.seed),noise=valueNoise(cfg.seed),cx=Math.floor(m.w/2),cy=Math.floor(m.h/2);
+  const cfg=REGION[id],dungeon=['dungeon_ruinas','minas_eco'].includes(id),m=make(id,cfg.name,dungeon?96:128,dungeon?96:128,cfg.light),rand=mulberry(cfg.seed),noise=valueNoise(cfg.seed),cx=Math.floor(m.w/2),cy=Math.floor(m.h/2);
   for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++){
     const i=y*m.w+x,n=noise(x/12,y/12),dist=Math.hypot(x-cx,y-cy); let ground=cfg.floor;
-    if(id==='dungeon_ruinas'){ground=(x<3||y<3||x>=m.w-3||y>=m.h-3)?G.STONE:(Math.abs(x-cx)<3||Math.abs(y-cy)<3)?G.PATH:G.STONE;}
+    if(dungeon){ground=(x<3||y<3||x>=m.w-3||y>=m.h-3)?G.STONE:(Math.abs(x-cx)<3||Math.abs(y-cy)<3)?G.PATH:G.STONE;}
     else if(id==='sertao'){if(n<0.18)ground=G.SAND;}
     else if(id==='mangue'){if(n<cfg.water)ground=G.WATER;else if(n<cfg.water+0.06)ground=G.SAND;}
     else if(id==='mata'){if(n<cfg.water)ground=G.WATER;else if(n>0.82)ground=G.GRASS2;}
     else if(id==='astral'&&n>0.75)ground=G.STONE;
+    else if(id==='bosque_cinzento'){if(n<cfg.water)ground=G.WATER;else if(n>.77)ground=G.GRASS2;}
+    else if(id==='brejo_sussurros'){if(n<cfg.water)ground=G.WATER;else if(n<cfg.water+.08)ground=G.WOOD;else if(n>.82)ground=G.GRASS;}
+    else if(id==='dunas_cobre'){if(n<.2)ground=G.SAND;else if(n>.88)ground=G.STONE;}
+    else if(id==='campos_dourados'){if(n<cfg.water)ground=G.WATER;else if(n>.82)ground=G.SAND;}
+    else if(id==='serras_altas'){if(n<cfg.water)ground=G.WATER;else if(n>.68)ground=G.PATH;}
+    else if(id==='tundra_azul'){if(n<cfg.water)ground=G.WATER;else if(n>.82)ground=G.SKY;}
+    else if(id==='vulcao_ambar'){if(n<.14)ground=G.SAND;else if(n>.78)ground=G.PATH;}
+    else if(id==='costa_conchas'){if(n<cfg.water)ground=G.WATER;else if(n>.76)ground=G.GRASS;}
+    else if(id==='minas_eco'){if(n>.65)ground=G.PATH;}
+    else if(id==='jardim_lume'){if(n<cfg.water)ground=G.WATER;else if(n>.77)ground=G.STONE;}
+    else if(id==='ilhas_nuvem'){if(n<.17&&dist>18)ground=G.SKY;else if(n>.76)ground=G.PATH;}
     if(dist<5)ground=id==='sertao'?G.PATH:(id==='astral'?G.STONE:G.GRASS);
-    if(x<2||y<2||x>=m.w-2||y>=m.h-2)ground=id==='sertao'?G.SAND:G.STONE;
+    if(x<2||y<2||x>=m.w-2||y>=m.h-2)ground=['sertao','dunas_cobre','costa_conchas'].includes(id)?G.SAND:id==='ilhas_nuvem'?G.SKY:G.STONE;
     m.ground[i]=ground;
-    if(dist>6&&ground!==G.WATER){const r=rand();if(id==='astral')m.objects[i]=r<cfg.trees?O.CRYSTAL:r<cfg.trees+0.035?O.ROCK:O.FLOWER;else if(id==='dungeon_ruinas')m.objects[i]=(r<.035&&ground===G.STONE)?O.ROCK:O.NONE;else if(id==='sertao')m.objects[i]=r<0.025?O.CACTUS:r<0.07?O.ROCK:r<0.085?O.FLOWER:O.NONE;else if(id==='mangue')m.objects[i]=r<0.08?O.ROOTS:r<0.14?O.TREE:r<0.19?O.BUSH:r<0.23?O.FLOWER:O.NONE;else m.objects[i]=r<cfg.trees?O.TREE:r<cfg.trees+0.025?O.ROCK:r<cfg.trees+0.045?O.BUSH:r<cfg.trees+0.075?O.FLOWER:O.NONE;}
+    if(dist>6&&ground!==G.WATER&&ground!==G.SKY){const r=rand();if(['astral','jardim_lume'].includes(id))m.objects[i]=r<cfg.trees?O.CRYSTAL:r<cfg.trees+0.035?O.ROCK:O.FLOWER;else if(dungeon)m.objects[i]=(r<.035&&ground===G.STONE)?O.ROCK:O.NONE;else if(['sertao','dunas_cobre','vulcao_ambar'].includes(id))m.objects[i]=r<0.025?O.CACTUS:r<0.07?O.ROCK:r<0.085?O.FLOWER:O.NONE;else if(['mangue','brejo_sussurros','costa_conchas'].includes(id))m.objects[i]=r<0.08?O.ROOTS:r<0.14?O.TREE:r<0.19?O.BUSH:r<0.23?O.FLOWER:O.NONE;else m.objects[i]=r<cfg.trees?O.TREE:r<cfg.trees+0.025?O.ROCK:r<cfg.trees+0.045?O.BUSH:r<cfg.trees+0.075?O.FLOWER:O.NONE;}
   }
   // Praça de entrada e portal de retorno sempre desimpedidos.
-  for(let y=42;y<=55;y++)for(let x=42;x<=55;x++){const i=y*m.w+x;m.objects[i]=O.NONE;if(id==='mangue')m.ground[i]=G.SAND;else if(id==='sertao')m.ground[i]=G.PATH;}
+  for(let y=cy-6;y<=cy+7;y++)for(let x=cx-6;x<=cx+7;x++){const i=y*m.w+x;m.objects[i]=O.NONE;if(['mangue','costa_conchas'].includes(id))m.ground[i]=G.SAND;else if(id==='sertao'||id==='dunas_cobre'||id==='minas_eco')m.ground[i]=G.PATH;else if(id==='ilhas_nuvem')m.ground[i]=G.CLOUD;else if(id==='tundra_azul')m.ground[i]=G.CLOUD;}
   // Trilha contínua e sinuosa atravessa os biomas; a variação respeita a praça e o portal.
-  if(id!=='dungeon_ruinas'){
+  if(!dungeon){
     const phase=cfg.seed*.013;
     for(let y=3;y<m.h-3;y++){
       const bend=cx+7*Math.sin(y/13+phase)+3*Math.sin(y/5.7+phase*.6);
@@ -158,14 +180,22 @@ function region(id){
     }
   }
   const px=cx,py=cy-5;m.objects[py*m.w+px]=O.PORTAL;
-  if(id==='dungeon_ruinas')m.warps.push({x:px,y:py,to:'sertao',tx:48,ty:43,label:'Voltar ao Sertão'});else if(id==='sertao'){m.warps.push({x:px,y:py,to:'overworld',tx:CX,ty:CY+13});m.objects[(py-2)*m.w+px]=O.PORTAL;m.warps.push({x:px,y:py-2,to:'dungeon_ruinas',tx:cx,ty:cy+20,label:'Ruínas do Sol Partido'});}
+  if(id==='dungeon_ruinas')m.warps.push({x:px,y:py,to:'sertao',tx:48,ty:43,label:'Voltar ao Sertão'});else if(id==='minas_eco')m.warps.push({x:px,y:py,to:'serras_altas',tx:64,ty:75,label:'Voltar às Serras'});else if(id==='sertao'){m.warps.push({x:px,y:py,to:'overworld',tx:CX,ty:CY+13});m.objects[(py-2)*m.w+px]=O.PORTAL;m.warps.push({x:px,y:py-2,to:'dungeon_ruinas',tx:cx,ty:cy+20,label:'Ruínas do Sol Partido'});}else if(id==='serras_altas'){m.objects[(py-2)*m.w+px]=O.PORTAL;m.warps.push({x:px,y:py-2,to:'minas_eco',tx:cx,ty:cy+20,label:'Minas do Eco'});}else m.warps.push({x:px,y:py,to:'overworld',tx:CX,ty:CY+13,label:'Voltar à Cidade Central'});
   for(const [x,y] of [[cx-4,cy-4],[cx+4,cy-4],[cx-4,cy+4],[cx+4,cy+4]])m.objects[y*m.w+x]=O.TORCH;
-  m.spawn=center(cx,cy+20);return finish(m);
+  // Spawn limpo em todos os seeds: nenhum arbusto/água pode prender a entrada do mapa.
+  const spawnTileX=cx,spawnTileY=cy+20;
+  for(let y=spawnTileY-2;y<=spawnTileY+2;y++)for(let x=spawnTileX-2;x<=spawnTileX+2;x++){
+    if(x<1||y<1||x>=m.w-1||y>=m.h-1)continue;
+    const i=y*m.w+x;m.objects[i]=O.NONE;
+    if([G.WATER,G.SKY].includes(m.ground[i]))m.ground[i]=id==='sertao'||id==='dunas_cobre'?G.SAND:id==='ilhas_nuvem'||id==='tundra_azul'?G.CLOUD:G.GRASS;
+  }
+  m.spawn=center(spawnTileX,spawnTileY);return finish(m);
 }
 const cache = {};
-export const buildMap = id => (cache[id] ??= ({ overworld, house, jail, shop:()=>interior('shop','Mercado do Vilarejo',G.WOOD,O.CHEST),smith:()=>interior('smith','Forja de Graalia',G.STONE,O.TORCH),inn:()=>interior('inn','Pousada do Cruzeiro',G.WOOD,O.FOUNTAIN),stable:()=>interior('stable','Estábulo das Montarias',G.GRASS2,O.TREE),sanctuary:()=>interior('sanctuary','Santuário de Firmeza',G.STONE,O.CRYSTAL),staff:staffIsland, presente:giftIsland, mata:()=>region('mata'),sertao:()=>region('sertao'),mangue:()=>region('mangue'),astral:()=>region('astral'),dungeon_ruinas:()=>region('dungeon_ruinas') })[id]?.());
+export const buildMap = id => (cache[id] ??= ({ overworld, house, jail, shop:()=>interior('shop','Mercado do Vilarejo',G.WOOD,O.CHEST),smith:()=>interior('smith','Forja de Graalia',G.STONE,O.TORCH),inn:()=>interior('inn','Pousada do Cruzeiro',G.WOOD,O.FOUNTAIN),stable:()=>interior('stable','Estábulo das Montarias',G.GRASS2,O.TREE),sanctuary:()=>interior('sanctuary','Santuário de Firmeza',G.STONE,O.CRYSTAL),staff:staffIsland, presente:giftIsland, mata:()=>region('mata'),sertao:()=>region('sertao'),mangue:()=>region('mangue'),astral:()=>region('astral'),dungeon_ruinas:()=>region('dungeon_ruinas'),bosque_cinzento:()=>region('bosque_cinzento'),brejo_sussurros:()=>region('brejo_sussurros'),dunas_cobre:()=>region('dunas_cobre'),campos_dourados:()=>region('campos_dourados'),serras_altas:()=>region('serras_altas'),tundra_azul:()=>region('tundra_azul'),vulcao_ambar:()=>region('vulcao_ambar'),costa_conchas:()=>region('costa_conchas'),minas_eco:()=>region('minas_eco'),jardim_lume:()=>region('jardim_lume'),ilhas_nuvem:()=>region('ilhas_nuvem') })[id]?.());
 export const tileBlocked = (m, tx, ty) => tx < 0 || ty < 0 || tx >= m.w || ty >= m.h || m.collide[ty * m.w + tx] === 1;
 // Hitbox dos pés (10x4 px). (x, y) = centro dos pés do personagem.
 export function collides(m, x, y) {
   return [[-5, -4], [5, -4], [-5, 0], [5, 0]].some(([ox, oy]) => tileBlocked(m, Math.floor((x + ox) / TILE), Math.floor((y + oy) / TILE)));
 }
+
