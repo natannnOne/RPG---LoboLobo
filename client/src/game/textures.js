@@ -140,17 +140,17 @@ const OBJ = {
 };
 const creature = (kind, base, light, dark) => mk(32,24,c=>{
   // Silhueta animal curvada, patas em movimento, focinho e luz de pelo em pixel art.
-  const stroke=(pts,col,width)=>{c.beginPath();c.moveTo(...pts[0]);for(let i=1;i<pts.length;i+=3)c.bezierCurveTo(...pts[i],...pts[i+1],...pts[i+2]);c.strokeStyle=col;c.lineWidth=width;c.lineCap='round';c.lineJoin='round';c.stroke();};
+  const stroke=(pts,col,width)=>{c.beginPath();c.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)c.bezierCurveTo(...pts[i]);c.strokeStyle=col;c.lineWidth=width;c.lineCap='round';c.lineJoin='round';c.stroke();};
   if(kind==='saci'){
     c.fillStyle='rgba(16,18,30,.4)';c.beginPath();c.ellipse(16,22,10,2,0,0,Math.PI*2);c.fill();
     c.beginPath();c.moveTo(10,19);c.quadraticCurveTo(7,17,9,13);c.quadraticCurveTo(10,8,15,8);c.quadraticCurveTo(22,7,24,12);c.quadraticCurveTo(26,17,22,20);c.quadraticCurveTo(16,22,10,19);c.fillStyle='#713da1';c.strokeStyle='#38233b';c.lineWidth=1;c.fill();c.stroke();
     c.beginPath();c.moveTo(9,10);c.quadraticCurveTo(5,2,15,4);c.quadraticCurveTo(24,3,24,9);c.quadraticCurveTo(18,7,9,10);c.fillStyle='#c93f4f';c.strokeStyle='#38233b';c.lineWidth=1;c.fill();c.stroke();
-    stroke([[22,16],[27,14,30,18],[28,20,25,20]],'#85e7ff',2);px(c,'#fff',18,11,2,2);px(c,'#161520',19,12,1,2);px(c,'#f3d4a1',13,16,4,2);return;
+    stroke([[22,16],[27,14,30,18,28,20]],'#85e7ff',2);px(c,'#fff',18,11,2,2);px(c,'#161520',19,12,1,2);px(c,'#f3d4a1',13,16,4,2);return;
   }
   c.fillStyle='rgba(12,17,20,.35)';c.beginPath();c.ellipse(16,21,13,2.4,0,0,Math.PI*2);c.fill();
   // Cauda e quatro membros articulados, sem patas em forma de quadrado.
-  stroke([[9,14],[6,14,4,12],[3,9,5,8]],dark,3);stroke([[9,13],[6,13,5,11],[4,10,5,9]],light,1);
-  stroke([[11,16],[10,19,9,20],[9,22,11,22]],dark,2.4);stroke([[19,16],[20,19,21,20],[21,22,23,22]],dark,2.4);
+  stroke([[9,14],[6,14,4,12,3,9]],dark,3);stroke([[9,13],[6,13,5,11,4,10]],light,1);
+  stroke([[11,16],[10,19,9,20,9,22]],dark,2.4);stroke([[19,16],[20,19,21,20,21,22]],dark,2.4);
   c.beginPath();c.moveTo(7,13);c.quadraticCurveTo(7,8,12,7);c.quadraticCurveTo(16,4,20,7);c.quadraticCurveTo(26,6,27,11);c.quadraticCurveTo(30,16,24,18);c.quadraticCurveTo(19,21,13,19);c.quadraticCurveTo(7,18,7,13);c.fillStyle=base;c.strokeStyle='#211c20';c.lineWidth=1;c.fill();c.stroke();
   c.beginPath();c.ellipse(15,10,6,3.3,-.08,0,Math.PI*2);c.fillStyle=light;c.fill();
   c.beginPath();c.ellipse(23,9,4.3,4.2,.2,0,Math.PI*2);c.fillStyle=base;c.strokeStyle='#211c20';c.lineWidth=1;c.fill();c.stroke();
@@ -159,17 +159,17 @@ const creature = (kind, base, light, dark) => mk(32,24,c=>{
   c.beginPath();c.moveTo(24,11);c.quadraticCurveTo(28,10,30,12);c.quadraticCurveTo(30,15,26,15);c.quadraticCurveTo(23,15,22,13);c.fillStyle=light;c.strokeStyle='#211c20';c.lineWidth=.8;c.fill();c.stroke();
   c.beginPath();c.ellipse(28,12,1,0.7,0,0,Math.PI*2);c.fillStyle='#251c24';c.fill();
   c.beginPath();c.ellipse(24,9,1.3,1.5,0,0,Math.PI*2);c.fillStyle='#fff2cc';c.fill();px(c,'#181821',24,9,1,2);px(c,'#fff',24,8,1,1);
-  stroke([[11,9],[13,7,16,7],[18,7,19,8]],shadeForCreature(light,.75),1);
-  stroke([[13,14],[15,15,17,14],[19,13,21,14]],light,.8);
+  stroke([[11,9],[13,7,16,7,19,8]],shadeForCreature(light,.75),1);
+  stroke([[13,14],[15,15,17,14,19,13]],light,.8);
   if(kind==='onca'){
     for(const [x,y] of [[12,10],[16,9],[19,12],[14,15],[20,16],[10,14]]){c.beginPath();c.arc(x,y,1.1,0,Math.PI*2);c.fillStyle='#3b2619';c.fill();c.beginPath();c.arc(x-.25,y-.2,.38,0,Math.PI*2);c.fillStyle='#f4c773';c.fill();}
     c.beginPath();c.ellipse(15,11,4,2.5,0,0,Math.PI*2);c.strokeStyle='#73452b';c.lineWidth=.7;c.stroke();
   }
-  if(kind==='lobo'){stroke([[11,9],[13,8,16,8],[18,8,20,9]],'#eef4ff',1);stroke([[13,14],[15,15,18,14],[19,14,20,15]],'#d6e1ef',1);}
+  if(kind==='lobo'){stroke([[11,9],[13,8,16,8,19,9]],'#eef4ff',1);stroke([[13,14],[15,15,18,14,19,14]],'#d6e1ef',1);}
   if(kind==='tatu'){
     c.beginPath();c.ellipse(15,10.5,6,4.5,-.06,Math.PI,Math.PI*2);c.fillStyle='#776a56';c.fill();c.strokeStyle='#392f28';c.lineWidth=1;c.stroke();
     for(let x=11;x<20;x+=2){c.beginPath();c.moveTo(x,7);c.quadraticCurveTo(x-1,10,x,14);c.strokeStyle='#c7b28e';c.lineWidth=.8;c.stroke();}
-    stroke([[9,13],[10,10,12,9],[14,8,16,8]],'#e0d0ad',.7);
+    stroke([[9,13],[10,10,12,9,14,8]],'#e0d0ad',.7);
   }
 });
 const shadeForCreature=(hex,k)=>'#'+[1,3,5].map((_,i)=>Math.round(parseInt(hex.slice(1).match(/.{2}/g)[i],16)*k).toString(16).padStart(2,'0')).join('');
