@@ -11,6 +11,7 @@ import { CLASSES, CLASS_ORDER, DEFAULT_CLASS, getClass } from '../shared/umbanda
 import { ITEMS, GEAR, MOUNTS, MONSTERS, BIOMES } from '../shared/gameContent.js';
 import { QUESTS, SHOP_CATALOG } from '../shared/loreAndWorldData.js';
 import { NPCS } from '../shared/npcs.js';
+import { startDiscordBot } from './discordBot.js';
 
 const PORT = process.env.PORT || 3001;
 // Contas de staff: "nome:senha,nome2:senha2" (use variável de ambiente em produção!)
@@ -483,4 +484,8 @@ setInterval(() => { if (rcSubs.size) { const l = rcList(); for (const id of rcSu
 setInterval(() => { for (const p of players.values()) { const t = Date.now(); p.sock.timeout(2500).emit('ping_s', err => { if (!err) p.ping = Date.now() - t; }); } }, 3000);
 setInterval(() => { for (const p of players.values()) savePlayer(p); }, 30000);
 
-server.listen(PORT, () => console.log(`Graalia server em http://localhost:${PORT}  (staff padrão: admin / admin123)`));
+server.listen(PORT, () => {
+  console.log(`Graalia server em http://localhost:${PORT}  (staff padrão: admin / admin123)`);
+  startDiscordBot(log);
+});
+

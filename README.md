@@ -1,12 +1,5 @@
 # ⚔ Graalia Online — protótipo MMORPG 2D (estilo Graal Classic)
 
-## 🎮 Jogar agora
-
-[▶ ABRIR LOBOLOBO BRAZIL](https://lokolobo-brazil-production.up.railway.app)
-
-> Clique no botão para abrir a versão online do jogo. No celular, os controles de toque aparecem automaticamente.
-
-
 Node.js + Socket.io (servidor autoritativo) · Phaser 3 (cena do jogo) · React + Tailwind (HUD / Painel RC).
 **Nenhum asset externo**: toda a pixel art (tiles, árvores, personagem em camadas, luz, partículas) é gerada por código.
 
@@ -72,6 +65,8 @@ Staff: variável de ambiente `STAFF="admin:senha,mod:outra"` (padrão `admin:adm
 
 ### Integração com Discord
 O jogo espelha mensagens de chat para um canal via webhook (`DISCORD_WEBHOOK_URL`) e recebe os slash commands `/graal-chat` e `/graal-anunciar` pelo endpoint de Interactions (`https://SEU_DOMINIO/discord/interactions`). O servidor precisa estar publicado por HTTPS para o Discord alcançar esse endpoint.
+
+O servidor também conecta um bot Gateway para manter a presença **online**, mostrando “Jogando LokoLobo Brazil”. Configure `DISCORD_BOT_TOKEN` como variável secreta na Railway; sem ela, a integração HTTP do jogo continua funcionando, mas a presença do bot permanece offline.
 
 1. Crie uma aplicação no Discord Developer Portal, copie o **Application ID** e a **Public Key** e configure a URL de Interactions acima.
 2. Configure no processo do jogo `DISCORD_PUBLIC_KEY`. Para espelhar o chat, crie um webhook no canal e configure `DISCORD_WEBHOOK_URL`.
