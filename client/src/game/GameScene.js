@@ -8,7 +8,7 @@ import { GEAR } from '@shared/gameContent.js';
 import { makeWizardSprite } from './wizardSprite.js';
 import { NPCS } from '@shared/npcs.js';
 
-const W = 480, H = 270;
+const W = 480, H = 360;
 const typing = () => {const e=document.activeElement;return !!e&&(e.isContentEditable||['INPUT','TEXTAREA','SELECT'].includes(e.tagName)||!!e.closest?.('[data-game-text-input]'));};
 
 export default class GameScene extends Phaser.Scene {
