@@ -4,7 +4,7 @@ import { TILE, BASE_SPEED, G, O, buildMap, collides } from '@shared/world.js';
 import { makeTextures, buildGround } from './textures.js';
 import { Avatar, EMOTES } from './Avatar.js';
 import { getClass } from '@shared/umbandaClasses.js';
-import { GEAR } from '@shared/gameContent.js';
+import { GEAR, MOUNTS } from '@shared/gameContent.js';
 import { makeWizardSprite } from './wizardSprite.js';
 import { NPCS } from '@shared/npcs.js';
 
@@ -158,7 +158,7 @@ export default class GameScene extends Phaser.Scene {
   }
   nearestInteractiveDoor(){
     if(!this.map||!this.me)return null;
-    return this.map.warps.filter(w=>w.to==='house'||(this.map.id==='house'&&w.to==='overworld')).map(w=>({w,d:Math.hypot(this.me.x-(w.x*TILE+TILE/2),this.me.y-(w.y*TILE+TILE/2))})).sort((a,b)=>a.d-b.d)[0]||null;
+    const interiors=['house','shop','smith','inn','stable','sanctuary'];return this.map.warps.filter(w=>interiors.includes(w.to)||(interiors.includes(this.map.id)&&w.to==='overworld')).map(w=>({w,d:Math.hypot(this.me.x-(w.x*TILE+TILE/2),this.me.y-(w.y*TILE+TILE/2))})).sort((a,b)=>a.d-b.d)[0]||null;
   }
   openDoor({x,y}){
     const tile=`${Math.floor(x/TILE)},${Math.floor(y/TILE)}`,door=this.doorVisuals.get(tile);if(!door)return;
@@ -182,6 +182,7 @@ export default class GameScene extends Phaser.Scene {
           basin.add([this.add.ellipse(0,4,44,22,0x455565,1).setStrokeStyle(3,0xc8d7df,.9),this.add.ellipse(0,2,34,15,0x328fc0,.95).setStrokeStyle(2,0xa8e9ef,.9),this.add.rectangle(0,-5,8,15,0x91b7c2,1).setStrokeStyle(2,0xe4e2c9,.9),this.add.ellipse(0,-12,12,5,0xa4efff,.9)]);
           this.tweens.add({targets:basin.list[3],scaleX:1.35,alpha:.55,duration:700,yoyo:true,repeat:-1});this.tweens.add({targets:basin.list[1],scaleX:1.06,duration:1100,yoyo:true,repeat:-1});break;
         }
+        case O.CHEST: {const box=add(this.add.container(X+8,Y+8).setDepth(base+2));box.add([this.add.ellipse(0,10,19,6,0x161915,.35),this.add.rectangle(0,3,16,10,0x8c5427,1).setStrokeStyle(2,0xe1b76c,1),this.add.rectangle(0,-2,18,5,0xd49a48,1).setStrokeStyle(2,0xffe2a1,1),this.add.rectangle(0,-2,3,6,0xffdf83,1)]);break;}
         case O.TREE: {
           const broadleaf = map.id !== 'overworld' && map.id !== 'presente' && ((tx * 3 + ty * 5) % 4 !== 0);
           add(this.add.image(X + 12, Y + 13, 't_shadow').setAlpha(0.34).setScale(broadleaf ? 1.35 : 1.8, 1.15).setDepth(1));
@@ -223,13 +224,13 @@ export default class GameScene extends Phaser.Scene {
       const sprite=add(this.add.image(x,y,texture).setOrigin(.5,1).setDepth(y+8));
       // Prédios são cenográficos; a colisão e a porta continuam determinadas pelo mapa compartilhado.
       sprite.setScale(b.type==='townhall'?1.02:.84);
-      if(['shop','inn','smith'].includes(b.type)){
-        const tag=add(this.add.text(x,y-height*.56,b.type==='shop'?'MERCADO':b.type==='inn'?'ESTALAGEM':'FERREIRO',{fontFamily:'monospace',fontSize:'8px',fontStyle:'bold',color:'#fff1c5',stroke:'#38271f',strokeThickness:3}).setOrigin(.5).setDepth(y+9));
+      if(['shop','inn','smith','stable','sanctuary'].includes(b.type)){
+        const labels={shop:'MERCADO',inn:'ESTALAGEM',smith:'FERREIRO',stable:'ESTÁBULO',sanctuary:'SANTUÁRIO'};add(this.add.text(x,y-height*.56,labels[b.type],{fontFamily:'monospace',fontSize:'8px',fontStyle:'bold',color:'#fff1c5',stroke:'#38271f',strokeThickness:3}).setOrigin(.5).setDepth(y+9));
       }
     }
     // Soleiras legíveis e com luz acolhedora: o mesmo detalhe serve às fachadas e à saída interna.
-    for(const w of map.warps.filter(w=>w.to==='house'||(map.id==='house'&&w.to==='overworld'))){
-      const x=w.x*TILE+8,y=w.y*TILE+8,key=`${w.x},${w.y}`,tint=map.id==='house'?0x9bd8df:0xffd47b,depth=y+20;
+    const interiors=['house','shop','smith','inn','stable','sanctuary'];for(const w of map.warps.filter(w=>interiors.includes(w.to)||(interiors.includes(map.id)&&w.to==='overworld'))){
+      const x=w.x*TILE+8,y=w.y*TILE+8,key=`${w.x},${w.y}`,tint=interiors.includes(map.id)?0x9bd8df:0xffd47b,depth=y+20;
       const glow=add(this.add.ellipse(x,y+2,28,10,tint,.15).setStrokeStyle(1,tint,.48).setDepth(depth));
       const step=add(this.add.rectangle(x,y+9,24,5,0x47362a,.95).setStrokeStyle(1,0xd3ae70,.9).setDepth(depth+1));
       const frame=add(this.add.rectangle(x,y-4,17,25,0x29221f,.98).setStrokeStyle(2,0xd7b773,.95).setDepth(depth+2).setInteractive());
@@ -241,7 +242,7 @@ export default class GameScene extends Phaser.Scene {
       const lantern=add(this.add.image(x-13,y-13,'t_flame').setTint(tint).setScale(.65).setDepth(depth+5));
       this.tweens.add({targets:glow,alpha:{from:.1,to:.28},scaleX:{from:.9,to:1.14},duration:900,yoyo:true,repeat:-1});
       this.tweens.add({targets:lantern,alpha:{from:.65,to:1},scaleY:{from:.58,to:.76},duration:260,yoyo:true,repeat:-1});
-      const label=add(this.add.text(x,y-29,map.id==='house'?'SAIR':'ENTRAR',{fontFamily:'monospace',fontSize:'7px',fontStyle:'bold',color:'#fff4cf',stroke:'#1b201b',strokeThickness:3,backgroundColor:'#16211dcc',padding:{x:3,y:2}}).setOrigin(.5,1).setDepth(depth+8).setAlpha(.75));
+      const label=add(this.add.text(x,y-29,interiors.includes(map.id)?'SAIR':'ENTRAR',{fontFamily:'monospace',fontSize:'7px',fontStyle:'bold',color:'#fff4cf',stroke:'#1b201b',strokeThickness:3,backgroundColor:'#16211dcc',padding:{x:3,y:2}}).setOrigin(.5,1).setDepth(depth+8).setAlpha(.75));
       this.doorVisuals.set(key,{leaf,glow,tint,label,lantern});
     }
   }
@@ -316,7 +317,7 @@ export default class GameScene extends Phaser.Scene {
     if (!this.me || !this.map) { this.dark.setVisible(false); return; }
     const dt = delta / 1000, me = this.me, k = this.k, map = this.map, now = performance.now();
     const tx=Math.floor(me.x/TILE),ty=Math.floor(me.y/TILE),grass=me.classId==='caboclo'&&['overworld','mata'].includes(map.id)&&[G.GRASS,G.GRASS2].includes(map.ground[ty*map.w+tx]);
-    const mountSpeed={jaguatirica:1.62,lobo:1.72,capivara:1.5}[me.mountId]||1;
+    const mountSpeed=MOUNTS[me.mountId]?.speed||1;
     this.speed=BASE_SPEED*this.speedMult*(grass?1.12:1)*(1+(GEAR[me.gear?.boots]?.speed||0))*(Date.now()<this.speedBuffUntil?1.16:1)*mountSpeed*(Date.now()<this.slowUntil?.62:1);
 
     // Entrada + movimento com predição local (deslizamento por eixo nas colisões)
