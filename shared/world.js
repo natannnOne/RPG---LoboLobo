@@ -3,9 +3,9 @@
 export const TILE = 16;
 export const BASE_SPEED = 80; // px/s
 export const G = { GRASS: 0, GRASS2: 1, WATER: 2, SAND: 3, PATH: 4, WOOD: 5, STONE: 6, CLOUD:7, SKY:8 };
-export const O = { NONE: 0, TREE: 1, ROCK: 2, FLOWER: 3, TORCH: 4, WALL: 5, DOOR: 6, BUSH: 7, PORTAL: 8, CRYSTAL: 9, CACTUS:10, ROOTS:11, FOUNTAIN:12 };
+export const O = { NONE: 0, TREE: 1, ROCK: 2, FLOWER: 3, TORCH: 4, WALL: 5, DOOR: 6, BUSH: 7, PORTAL: 8, CRYSTAL: 9, CACTUS:10, ROOTS:11, FOUNTAIN:12, CHEST:13 };
 const SOLID = new Set([O.TREE, O.ROCK, O.TORCH, O.WALL, O.BUSH, O.CRYSTAL, O.CACTUS, O.ROOTS]);
-export const MAP_IDS = ['overworld', 'mata', 'sertao', 'mangue', 'astral', 'presente', 'house', 'jail', 'staff'];
+export const MAP_IDS = ['overworld', 'mata', 'sertao', 'mangue', 'astral', 'dungeon_ruinas', 'presente', 'house', 'shop', 'smith', 'inn', 'stable', 'sanctuary', 'jail', 'staff'];
 
 export function mulberry(seed) {
   let a = seed >>> 0;
@@ -26,7 +26,7 @@ function finish(m) { for (let i = 0; i < m.collide.length; i++) m.collide[i] = (
 
 // Cidade com uma área explorável maior; o centro e as saídas permanecem alinhados à praça.
 const CX = 64, CY = 64, SIZE=160, DOOR = { x: 64, y: 53 };
-function addTownBuilding(m,tx,ty,type,w=6,h=5){const doorX=tx+Math.floor(w/2),doorY=ty+h-1;m.buildings.push({tx,ty,type,w,h,doorX,doorY});for(let y=ty;y<ty+h;y++)for(let x=tx;x<tx+w;x++){const i=y*m.w+x;m.objects[i]=O.NONE;m.ground[i]=G.PATH;}m.warps.push({x:doorX,y:doorY,to:'house',tx:7,ty:8});}
+function addTownBuilding(m,tx,ty,type,w=6,h=5){const doorX=tx+Math.floor(w/2),doorY=ty+h-1;m.buildings.push({tx,ty,type,w,h,doorX,doorY});for(let y=ty;y<ty+h;y++)for(let x=tx;x<tx+w;x++){const i=y*m.w+x;m.objects[i]=O.NONE;m.ground[i]=G.PATH;}m.warps.push({x:doorX,y:doorY,to:['home','townhall'].includes(type)?'house':type,tx:7,ty:8});}
 function overworld() {
   const m = make('overworld', 'Cidade Central LokoLobo', SIZE, SIZE, 'day');
   const rnd = mulberry(1337), n1 = valueNoise(7), n2 = valueNoise(99);
@@ -52,6 +52,7 @@ function overworld() {
   addTownBuilding(m,45,53,'shop',6,5);addTownBuilding(m,77,53,'inn',6,5);
   addTownBuilding(m,45,72,'home',6,5);addTownBuilding(m,77,72,'home',6,5);
   addTownBuilding(m,58,81,'smith',7,5);addTownBuilding(m,28,60,'home',6,5);addTownBuilding(m,98,60,'home',6,5);
+  addTownBuilding(m,48,39,'sanctuary',8,5);addTownBuilding(m,91,80,'stable',7,5);
   addTownBuilding(m,26,78,'home',6,5);addTownBuilding(m,100,78,'home',6,5);
   // Fileiras de palmeiras com intervalos irregulares formam uma moldura verde ao redor da cidade.
   const placePalm=(x,y)=>{const i=y*m.w+x;if(x>2&&y>2&&x<m.w-3&&y<m.h-3&&(m.ground[i]===G.GRASS||m.ground[i]===G.GRASS2)&&!m.buildings.some(b=>x>=b.tx-1&&x<b.tx+b.w+1&&y>=b.ty-1&&y<b.ty+b.h))m.objects[i]=O.TREE;};
@@ -80,6 +81,7 @@ function house() {
   m.warps.push({ x: 7, y: 9, to: 'overworld', tx: DOOR.x, ty: DOOR.y + 1 });
   m.spawn = center(7, 8); return finish(m);
 }
+function interior(id,name,floor,feature){const m=room(id,name,16,12,floor);m.objects[10*16+8]=O.DOOR;m.objects[16+2]=O.TORCH;m.objects[16+13]=O.TORCH;for(let x=5;x<=11;x+=3)m.objects[3*16+x]=feature;m.warps.push({x:8,y:11,to:'overworld',tx:64,ty:53,label:'Sair'});m.spawn=center(8,9);return finish(m);}
 function jail() {
   const m = room('jail', 'Prisão', 10, 8, G.STONE);
   m.objects[10 + 1] = O.TORCH; m.objects[10 + 8] = O.TORCH; m.spawn = center(5, 4); return finish(m);
@@ -107,29 +109,32 @@ const REGION={
   mata:{name:'Matas Verdes · Vila dos Guardiões',floor:G.GRASS,accent:G.GRASS2,water:0.06,trees:0.3,light:'day',seed:617},
   sertao:{name:'Castelo da Pedra · Sertão Dourado',floor:G.SAND,accent:G.PATH,water:0.035,trees:0.015,light:'day',seed:931},
   mangue:{name:'Águas Claras · Porto das Marés',floor:G.GRASS2,accent:G.SAND,water:0.19,trees:0.12,light:'night',seed:1281},
-  astral:{name:'Reino da Luz · Aruanda',floor:G.STONE,accent:G.PATH,water:0.02,trees:0.03,light:'night',seed:1847}
+  astral:{name:'Reino da Luz · Aruanda',floor:G.STONE,accent:G.PATH,water:0.02,trees:0.03,light:'night',seed:1847},
+  dungeon_ruinas:{name:'Ruínas do Sol Partido',floor:G.STONE,accent:G.PATH,water:0,trees:0,light:'night',seed:2671}
 };
 function region(id){
-  const cfg=REGION[id],m=make(id,cfg.name,96,96,cfg.light),rand=mulberry(cfg.seed),noise=valueNoise(cfg.seed),cx=48,cy=48;
+  const cfg=REGION[id],m=make(id,cfg.name,id==='dungeon_ruinas'?72:96,id==='dungeon_ruinas'?72:96,cfg.light),rand=mulberry(cfg.seed),noise=valueNoise(cfg.seed),cx=Math.floor(m.w/2),cy=Math.floor(m.h/2);
   for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++){
     const i=y*m.w+x,n=noise(x/12,y/12),dist=Math.hypot(x-cx,y-cy); let ground=cfg.floor;
-    if(id==='sertao'){if(n<0.18)ground=G.SAND;else if(n>0.78)ground=G.PATH;}
+    if(id==='dungeon_ruinas'){ground=(x<3||y<3||x>=m.w-3||y>=m.h-3)?G.STONE:(Math.abs(x-cx)<3||Math.abs(y-cy)<3)?G.PATH:G.STONE;}
+    else if(id==='sertao'){if(n<0.18)ground=G.SAND;else if(n>0.78)ground=G.PATH;}
     else if(id==='mangue'){if(n<cfg.water)ground=G.WATER;else if(n<cfg.water+0.06)ground=G.SAND;}
     else if(id==='mata'){if(n<cfg.water)ground=G.WATER;else if(n>0.82)ground=G.GRASS2;}
     else if(id==='astral'&&n>0.75)ground=G.PATH;
     if(dist<5)ground=id==='sertao'?G.PATH:(id==='astral'?G.STONE:G.GRASS);
     if(x<2||y<2||x>=m.w-2||y>=m.h-2)ground=id==='sertao'?G.SAND:G.STONE;
     m.ground[i]=ground;
-    if(dist>6&&ground!==G.WATER){const r=rand();if(id==='astral')m.objects[i]=r<cfg.trees?O.CRYSTAL:r<cfg.trees+0.035?O.ROCK:O.FLOWER;else if(id==='sertao')m.objects[i]=r<0.025?O.CACTUS:r<0.07?O.ROCK:r<0.085?O.FLOWER:O.NONE;else if(id==='mangue')m.objects[i]=r<0.08?O.ROOTS:r<0.14?O.TREE:r<0.19?O.BUSH:r<0.23?O.FLOWER:O.NONE;else m.objects[i]=r<cfg.trees?O.TREE:r<cfg.trees+0.025?O.ROCK:r<cfg.trees+0.045?O.BUSH:r<cfg.trees+0.075?O.FLOWER:O.NONE;}
+    if(dist>6&&ground!==G.WATER){const r=rand();if(id==='astral')m.objects[i]=r<cfg.trees?O.CRYSTAL:r<cfg.trees+0.035?O.ROCK:O.FLOWER;else if(id==='dungeon_ruinas')m.objects[i]=(r<.035&&ground===G.STONE)?O.ROCK:O.NONE;else if(id==='sertao')m.objects[i]=r<0.025?O.CACTUS:r<0.07?O.ROCK:r<0.085?O.FLOWER:O.NONE;else if(id==='mangue')m.objects[i]=r<0.08?O.ROOTS:r<0.14?O.TREE:r<0.19?O.BUSH:r<0.23?O.FLOWER:O.NONE;else m.objects[i]=r<cfg.trees?O.TREE:r<cfg.trees+0.025?O.ROCK:r<cfg.trees+0.045?O.BUSH:r<cfg.trees+0.075?O.FLOWER:O.NONE;}
   }
   // Praça de entrada e portal de retorno sempre desimpedidos.
   for(let y=42;y<=55;y++)for(let x=42;x<=55;x++){const i=y*m.w+x;m.objects[i]=O.NONE;if(id==='mangue')m.ground[i]=G.SAND;else if(id==='sertao')m.ground[i]=G.PATH;}
-  m.objects[43*m.w+48]=O.PORTAL;m.warps.push({x:48,y:43,to:'overworld',tx:CX,ty:CY+13});
-  for(const [x,y] of [[44,44],[52,44],[44,52],[52,52]])m.objects[y*m.w+x]=O.TORCH;
-  m.spawn=center(48,48);return finish(m);
+  const px=cx,py=cy-5;m.objects[py*m.w+px]=O.PORTAL;
+  if(id==='dungeon_ruinas')m.warps.push({x:px,y:py,to:'sertao',tx:48,ty:43,label:'Voltar ao Sertão'});else if(id==='sertao'){m.warps.push({x:px,y:py,to:'overworld',tx:CX,ty:CY+13});m.objects[(py-2)*m.w+px]=O.PORTAL;m.warps.push({x:px,y:py-2,to:'dungeon_ruinas',tx:cx,ty:cy+20,label:'Ruínas do Sol Partido'});}
+  for(const [x,y] of [[cx-4,cy-4],[cx+4,cy-4],[cx-4,cy+4],[cx+4,cy+4]])m.objects[y*m.w+x]=O.TORCH;
+  m.spawn=center(cx,cy+20);return finish(m);
 }
 const cache = {};
-export const buildMap = id => (cache[id] ??= ({ overworld, house, jail, staff:staffIsland, presente:giftIsland, mata:()=>region('mata'),sertao:()=>region('sertao'),mangue:()=>region('mangue'),astral:()=>region('astral') })[id]?.());
+export const buildMap = id => (cache[id] ??= ({ overworld, house, jail, shop:()=>interior('shop','Mercado do Vilarejo',G.WOOD,O.CHEST),smith:()=>interior('smith','Forja de Graalia',G.STONE,O.TORCH),inn:()=>interior('inn','Pousada do Cruzeiro',G.WOOD,O.FOUNTAIN),stable:()=>interior('stable','Estábulo das Montarias',G.GRASS2,O.TREE),sanctuary:()=>interior('sanctuary','Santuário de Firmeza',G.STONE,O.CRYSTAL),staff:staffIsland, presente:giftIsland, mata:()=>region('mata'),sertao:()=>region('sertao'),mangue:()=>region('mangue'),astral:()=>region('astral'),dungeon_ruinas:()=>region('dungeon_ruinas') })[id]?.());
 export const tileBlocked = (m, tx, ty) => tx < 0 || ty < 0 || tx >= m.w || ty >= m.h || m.collide[ty * m.w + tx] === 1;
 // Hitbox dos pés (10x4 px). (x, y) = centro dos pés do personagem.
 export function collides(m, x, y) {
