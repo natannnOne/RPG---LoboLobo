@@ -9,6 +9,11 @@ import { GEAR } from '@shared/gameContent.js';
 export const COLS = 10, DIRS = ['down', 'left', 'right', 'up'];
 const OUT = '#2a1c20', cx = 16;
 const box = (c, col, x, y, w, h, o = OUT) => { px(c, o, x - 1, y - 1, w + 2, h + 2); px(c, col, x, y, w, h); };
+const soft = (c, color, x, y, w, h, r = 3, outline = OUT, line = 1) => {
+  c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=color;c.fill();if(outline){c.lineWidth=line;c.strokeStyle=outline;c.stroke();}
+};
+const oval = (c,color,x,y,w,h,outline=null,line=1) => {c.beginPath();c.ellipse(x,y,w/2,h/2,0,0,Math.PI*2);c.fillStyle=color;c.fill();if(outline){c.lineWidth=line;c.strokeStyle=outline;c.stroke();}};
+const shape = (c,color,points,outline=OUT,line=1) => {c.beginPath();c.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)c.lineTo(points[i][0],points[i][1]);c.closePath();c.fillStyle=color;c.fill();if(outline){c.lineWidth=line;c.strokeStyle=outline;c.stroke();}};
 const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(v * k))).toString(16).padStart(2, '0')).join(''); };
 export const frameName = (row, col) => 'f' + (row * COLS + col);
 const info = c => c === 0 ? { k: 'idle', i: 0 } : c <= 4 ? { k: 'walk', i: c - 1 } : c <= 7 ? { k: 'slash', i: c - 5 } : { k: 'push', i: c - 8 };
@@ -17,25 +22,39 @@ const bobOf = f => (f.k === 'walk' && (f.i === 0 || f.i === 2) ? 1 : 0);
 function body(c, d, f, a) {
   const tun = TUNICS[a.tunic], skin = SKINS[a.skin], pants = '#3a4a8a', bob = bobOf(f), fb = d === 'left' || d === 'right';
   const lift = s => (f.k === 'walk' && ((s === 0 && f.i === 0) || (s === 1 && f.i === 2)) ? 2 : 0);
-  [[fb ? cx - 3 : cx - 4, 0], [fb ? cx : cx + 1, 1]].forEach(([lx, s]) => { const l = lift(s); box(c, pants, lx, 23 - l, 3, 6); px(c, '#4a2a18', lx, 27 - l, 3, 2); });
-  const tx = fb ? cx - 4 : cx - 5, tw = fb ? 8 : 10;
-  box(c, tun, tx, 13 + bob, tw, 9); px(c, '#5a3a1c', tx, 20 + bob, tw, 2); px(c, shade(tun, 1.25), tx + 1, 14 + bob, tw - 2, 1);
+  [[fb ? cx - 3 : cx - 4, 0], [fb ? cx : cx + 1, 1]].forEach(([lx, s]) => { const l = lift(s); soft(c,shade(pants,.72),lx,22-l,4,7,2);soft(c,pants,lx,22-l,3,6,2);soft(c,'#4a2a18',lx-1,27-l,5,2,1);px(c,'#b3c6ec',lx,23-l,1,2); });
+  const tx = fb ? cx - 4 : cx - 5, tw = fb ? 9 : 11, top=13+bob;
+  // Túnica com bainha curva, ombros arredondados e faixa sombreada: silhueta menos rígida.
+  c.beginPath();c.moveTo(tx+2,top+1);c.quadraticCurveTo(cx,top-1,tx+tw-2,top+1);c.lineTo(tx+tw,top+7);c.quadraticCurveTo(cx,top+12,tx,top+7);c.closePath();c.fillStyle=shade(tun,.68);c.strokeStyle=OUT;c.lineWidth=1.25;c.fill();c.stroke();
+  c.beginPath();c.moveTo(tx+1,top+2);c.quadraticCurveTo(cx,top,tx+tw-1,top+2);c.lineTo(tx+tw-1,top+7);c.quadraticCurveTo(cx,top+10,tx+1,top+7);c.closePath();c.fillStyle=tun;c.fill();
+  c.strokeStyle=shade(tun,1.3);c.lineWidth=.8;c.beginPath();c.moveTo(tx+2,top+3);c.quadraticCurveTo(cx,top+1,tx+tw-2,top+3);c.stroke();
+  soft(c,'#5a3a1c',tx+1,top+7,tw-2,2,1,'#342319',.7);soft(c,'#d6b36e',cx-2,top+7,4,1,1,null);
   const sw = f.k === 'walk' ? (f.i === 0 ? 1 : f.i === 2 ? -1 : 0) : 0;
   if (f.k === 'push') {
-    if (d === 'down') [cx - 7, cx + 4].forEach(x => { box(c, tun, x, 15, 3, 8); px(c, skin, x, 23, 3, 2); });
-    else if (d === 'up') [cx - 7, cx + 4].forEach(x => { box(c, tun, x, 7, 3, 8); px(c, skin, x, 5, 3, 2); });
-    else { const l = d === 'left'; box(c, tun, l ? cx - 11 : cx + 3, 16, 8, 3); px(c, skin, l ? cx - 13 : cx + 11, 16, 3, 3); }
-  } else if (fb) { box(c, tun, cx - 1, 14 + bob + sw, 3, 6); px(c, skin, cx - 1, 20 + bob + sw, 3, 2); }
-  else { box(c, tun, cx - 8, 14 + bob + sw, 3, 6); px(c, skin, cx - 8, 20 + bob + sw, 3, 2); box(c, tun, cx + 5, 14 + bob - sw, 3, 6); px(c, skin, cx + 5, 20 + bob - sw, 3, 2); }
+    if (d === 'down') [-7,4].forEach(x=>{soft(c,shade(tun,.65),cx+x,14,4,9,2);soft(c,tun,cx+x,14,3,7,2);oval(c,skin,cx+x+1.5,23,4,3);});
+    else if (d === 'up') [-7,4].forEach(x=>{soft(c,tun,cx+x,7,4,9,2);oval(c,skin,cx+x+1.5,6,4,3);});
+    else {const l=d==='left';soft(c,tun,l?cx-11:cx+3,15,8,4,2);oval(c,skin,l?cx-12:cx+12,17,4,4);}
+  } else if (fb) {soft(c,shade(tun,.68),cx-2,14+bob+sw,5,7,2);soft(c,tun,cx-1,14+bob+sw,4,6,2);oval(c,skin,cx,21+bob+sw,4,3,shade(skin,.72),.6);}
+  else {for(const [x,s]of[[cx-8,0],[cx+5,1]]){const l=lift(s);soft(c,shade(tun,.62),x,14+bob+(s? -sw:sw),4,8,2);soft(c,tun,x+1,14+bob+(s? -sw:sw),3,6,2);oval(c,skin,x+2.5,21+bob+(s? -sw:sw),4,3,shade(skin,.72),.6);}}
+  // Broche e pequenos bordados de fio dourado.
+  oval(c,'#4c3426',cx,top+5,4,4);oval(c,'#f1ce79',cx,top+5,3,3);oval(c,'#fff2bd',cx-.4,top+4.4,1,1);px(c,'#e9cd88',tx+2,top+7,1,2);px(c,'#d9bd79',tx+tw-3,top+7,1,2);
 }
 function head(c, d, f, a) {
   const skin = SKINS[a.skin], hair = HAIRS[a.hair], y = 3 + bobOf(f), eye = '#1a1a28';
-  box(c, skin, cx - 5, y, 10, 10);
-  if (d === 'down') { px(c, hair, cx - 5, y, 10, 3); px(c, hair, cx - 5, y + 3, 2, 3); px(c, hair, cx + 3, y + 3, 2, 3); px(c, hair, cx - 1, y + 3, 3, 1); px(c, eye, cx - 3, y + 6, 2, 2); px(c, eye, cx + 1, y + 6, 2, 2); px(c, shade(skin, .8), cx - 1, y + 8, 2, 1); }
-  else if (d === 'up') px(c, hair, cx - 5, y, 10, 10);
-  else if (d === 'left') { px(c, hair, cx - 5, y, 10, 3); px(c, hair, cx, y + 3, 5, 6); px(c, hair, cx - 5, y + 3, 1, 2); px(c, eye, cx - 3, y + 6, 2, 2); }
-  else { px(c, hair, cx - 5, y, 10, 3); px(c, hair, cx - 5, y + 3, 5, 6); px(c, hair, cx + 4, y + 3, 1, 2); px(c, eye, cx + 1, y + 6, 2, 2); }
-  px(c, shade(hair, 1.4), cx - 3, y + 1, 4, 1);
+  oval(c,shade(skin,.62),cx,y+5,13,13);oval(c,skin,cx,y+4.4,11,11,OUT,1);oval(c,shade(skin,1.12),cx-1,y+2.5,6,3,null);
+  oval(c,skin,cx-5.4,y+5,3.3,4,shade(skin,.75),.6);oval(c,skin,cx+5.4,y+5,3.3,4,shade(skin,.75),.6);
+  if(d==='up'){
+    c.beginPath();c.moveTo(cx-6,y+3);c.quadraticCurveTo(cx-6,y-2,cx,y-1);c.quadraticCurveTo(cx+7,y-1,cx+6,y+4);c.lineTo(cx+5,y+9);c.quadraticCurveTo(cx,y+12,cx-5,y+9);c.closePath();c.fillStyle=hair;c.strokeStyle=OUT;c.lineWidth=1;c.fill();c.stroke();
+    oval(c,shade(hair,1.35),cx-2,y+2,4,2);return;
+  }
+  oval(c,'#e29b87',cx-3.5,y+7,2,1.2,null);oval(c,'#e29b87',cx+3.5,y+7,2,1.2,null);
+  if(d==='down'){
+    oval(c,'#fff4da',cx-2.7,y+5.6,3,3.4,null);oval(c,'#fff4da',cx+2.7,y+5.6,3,3.4,null);oval(c,eye,cx-2.5,y+5.8,1.8,2.8,null);oval(c,eye,cx+2.5,y+5.8,1.8,2.8,null);px(c,'#fff',cx-2.8,y+5.8,1,1);px(c,'#fff',cx+2.2,y+5.8,1,1);px(c,shade(skin,.72),cx-1,y+9,2,1);
+  }else{const side=d==='left'?-1:1;oval(c,'#fff2db',cx+side*2.8,y+5.8,2.7,3.2,null);oval(c,eye,cx+side*2.8,y+6,1.6,2.6,null);px(c,'#fff',cx+side*2.4,y+5.7,1,1);}
+  // Mechas em curva preservam a leitura do penteado em todas as direções.
+  c.beginPath();c.moveTo(cx-6,y+4);c.quadraticCurveTo(cx-7,y-2,cx-1,y-1);c.quadraticCurveTo(cx+6,y-2,cx+6,y+3);c.lineTo(cx+5,y+1);c.quadraticCurveTo(cx+1,y+3,cx-1,y+1);c.quadraticCurveTo(cx-4,y+4,cx-6,y+4);c.closePath();c.fillStyle=hair;c.strokeStyle=OUT;c.lineWidth=1;c.fill();c.stroke();
+  if(d==='down'){c.beginPath();c.moveTo(cx-5,y+2);c.quadraticCurveTo(cx-7,y+5,cx-5,y+10);c.lineTo(cx-3,y+9);c.lineTo(cx-3,y+4);c.closePath();c.fillStyle=hair;c.fill();c.beginPath();c.moveTo(cx+5,y+2);c.quadraticCurveTo(cx+7,y+5,cx+5,y+10);c.lineTo(cx+3,y+9);c.lineTo(cx+3,y+4);c.closePath();c.fillStyle=hair;c.fill();}
+  c.strokeStyle=shade(hair,1.4);c.lineWidth=.8;c.beginPath();c.moveTo(cx-3,y+1);c.quadraticCurveTo(cx-1,y+.3,cx+1,y+1);c.stroke();
 }
 function hat(c, d, f, a) {
   const y = 3 + bobOf(f);
@@ -117,10 +136,12 @@ export function layerKey(k, a) {
 }
 export function ensureLayer(scene, kind, a) {
   const key = layerKey(kind, a); if (!key || scene.textures.exists(key)) return key;
-  const cv = document.createElement('canvas'); cv.width = COLS * 32; cv.height = 128; const c = cv.getContext('2d');
-  for (let r = 0; r < 4; r++) for (let col = 0; col < COLS; col++) { c.save(); c.translate(col * 32, r * 32); c.beginPath(); c.rect(0, 0, 32, 32); c.clip(); DRAW[kind](c, DIRS[r], info(col), a); c.restore(); }
+  // Desenha em resolução dupla e reduz de forma nítida na cena: contorno de cabelo,
+  // rosto e roupa fica menos serrilhado sem abandonar o pixel art.
+  const frame=64,cv = document.createElement('canvas'); cv.width = COLS * frame; cv.height = 4 * frame; const c = cv.getContext('2d');
+  for (let r = 0; r < 4; r++) for (let col = 0; col < COLS; col++) { c.save(); c.translate(col * frame, r * frame); c.scale(2,2); c.beginPath(); c.rect(0, 0, 32, 32); c.clip(); DRAW[kind](c, DIRS[r], info(col), a); c.restore(); }
   const tex = scene.textures.addCanvas(key, cv);
-  for (let i = 0; i < COLS * 4; i++) tex.add('f' + i, 0, (i % COLS) * 32, Math.floor(i / COLS) * 32, 32, 32);
+  for (let i = 0; i < COLS * 4; i++) tex.add('f' + i, 0, (i % COLS) * frame, Math.floor(i / COLS) * frame, frame, frame);
   return key;
 }
 
