@@ -89,7 +89,10 @@ function shield(c, d, f, a) {
 function classRobe(c,d,f,a){
   const cls=getClass(a.classId),themes={oxala:['#eef4ff','#d4b85e','#8897b5'],ogum:['#426dcc','#d5ba76','#273d77'],oxossi:['#3d985d','#c8db8b','#25583c'],iansa:['#d45555','#f4b568','#762f48'],xango:['#a64b46','#e6b966','#452f3e'],iemanja:['#4b9fc9','#e6e3d3','#285c83'],nana:['#8067b4','#d6c2e6','#493d72'],marinheiro:['#eff4ec','#5ba4c5','#536b80'],baiano:['#dca743','#e86848','#75453a'],boiadeiro:['#9a7046','#dfc17f','#513d33'],ere:['#de8cb9','#8bd5e8','#784d8f']},[col,accent,dark]=themes[a.classId]||[cls.color,cls.palette?.[1]||'#fff0c2',shade(cls.color,.56)],bob=bobOf(f),fb=d==='left'||d==='right';
   const x=fb?cx-5:cx-6,w=fb?10:12,y=14+bob;
-  box(c,dark,x-1,y+1,w+2,9);px(c,col,x,y,w,7);px(c,accent,x,y+2,w,1);
+  c.beginPath();c.moveTo(x+2,y+1);c.quadraticCurveTo(cx,y-1,x+w-2,y+1);c.quadraticCurveTo(x+w+1,y+2,x+w,y+6);c.quadraticCurveTo(cx+w/2,y+11,cx,y+10);c.quadraticCurveTo(x-w/2,y+11,x,y+6);c.quadraticCurveTo(x-1,y+2,x+2,y+1);c.fillStyle=dark;c.strokeStyle=OUT;c.lineWidth=1.2;c.fill();c.stroke();
+  c.beginPath();c.moveTo(x+2,y+2);c.quadraticCurveTo(cx,y,x+w-2,y+2);c.quadraticCurveTo(x+w-1,y+4,x+w-2,y+6);c.quadraticCurveTo(cx,y+9,x+2,y+6);c.quadraticCurveTo(x+1,y+4,x+2,y+2);c.fillStyle=col;c.fill();
+  c.strokeStyle=shade(col,1.3);c.lineWidth=.8;c.beginPath();c.moveTo(x+2,y+3);c.quadraticCurveTo(cx,y+1,x+w-2,y+3);c.stroke();
+  c.strokeStyle=accent;c.lineWidth=.9;c.beginPath();c.moveTo(x+1,y+7);c.quadraticCurveTo(cx,y+10,x+w-1,y+7);c.stroke();
   // Faixa e emblema variam por família e deixam a troca de arquétipo legível em tamanho pequeno.
   px(c,dark,x+1,y+7,w-2,2);px(c,accent,cx-1,y+4,3,2);
   if(cls.family==='pretoVelho'||a.classId==='pretoVelho'){px(c,'#fff',cx-1,y+3,2,1);px(c,accent,cx-2,y+5,4,1);}
@@ -106,19 +109,20 @@ function classRobe(c,d,f,a){
 }
 function classRegalia(c,d,f,a){
   const cls=getClass(a.classId),themes={oxala:['#e9efff','#d4b85e'],ogum:['#5689e8','#e5d18f'],oxossi:['#48b873','#c8e982'],iansa:['#ed785d','#f7d08a'],xango:['#bf7852','#f4d27c'],iemanja:['#77c9ef','#f5f2e5'],nana:['#a98bd5','#e5d3f3']},[col,hi]=themes[a.classId]||[cls.color,cls.palette?.[1]||'#fff0c2'],y=3+bobOf(f);
+  const brim=()=>{oval(c,'#342737',cx,y,15,4);oval(c,col,cx,y-1,13,3);c.beginPath();c.moveTo(cx-5,y-2);c.quadraticCurveTo(cx-5,y-8,cx,y-8);c.quadraticCurveTo(cx+6,y-8,cx+5,y-2);c.quadraticCurveTo(cx,y+1,cx-5,y-2);c.fillStyle=col;c.strokeStyle=OUT;c.lineWidth=1;c.fill();c.stroke();c.strokeStyle=hi;c.lineWidth=.8;c.beginPath();c.moveTo(cx-4,y-2);c.quadraticCurveTo(cx,y-5,cx+4,y-2);c.stroke();};
   if(['oxala','pretoVelho','iemanja','nana','marinheiro'].includes(a.classId)){
-    px(c,'#342d39',cx-6,y-2,12,4);px(c,col,cx-5,y-2,10,3);px(c,hi,cx-4,y-2,8,1);
-    if(d==='down'){px(c,col,cx-6,y+1,3,2);px(c,col,cx+3,y+1,3,2);}
+    oval(c,'#342d39',cx,y,13,6);oval(c,col,cx,y-1,11,5);c.strokeStyle=hi;c.lineWidth=.8;c.beginPath();c.moveTo(cx-4,y-2);c.quadraticCurveTo(cx,y+1,cx+4,y-2);c.stroke();
+    if(d==='down'){oval(c,col,cx-5,y+1,4,3);oval(c,col,cx+5,y+1,4,3);}
   }else if(['pombaGira','iansa','baiano','ere'].includes(a.classId)){
-    px(c,'#342737',cx-6,y-2,12,3);px(c,col,cx-5,y-2,10,2);px(c,hi,cx-2,y-3,4,2);
-    if(a.classId==='pombaGira'){px(c,'#cf345c',cx-1,y-5,2,3);px(c,'#f5b8c8',cx,y-6,2,2);}
-    if(a.classId==='iansa'){px(c,hi,cx-7,y-4,2,4);px(c,hi,cx+5,y-4,2,4);}
-    if(a.classId==='ere'){px(c,'#f3a6d2',cx-8,y-1,3,1);px(c,'#8ddfff',cx+5,y-1,3,1);}
+    brim();
+    if(a.classId==='pombaGira'){c.beginPath();c.moveTo(cx,y-5);c.quadraticCurveTo(cx-4,y-9,cx-1,y-11);c.quadraticCurveTo(cx+1,y-13,cx+2,y-10);c.quadraticCurveTo(cx+5,y-7,cx+1,y-5);c.fillStyle='#cf345c';c.strokeStyle=OUT;c.lineWidth=.8;c.fill();c.stroke();oval(c,'#f5b8c8',cx+1,y-9,2,2);}
+    if(a.classId==='iansa'){oval(c,hi,cx-7,y-2,3,6);oval(c,hi,cx+7,y-2,3,6);}
+    if(a.classId==='ere'){oval(c,'#f3a6d2',cx-8,y,3,2);oval(c,'#8ddfff',cx+8,y,3,2);}
   }else{
-    px(c,'#292c36',cx-6,y-2,12,3);px(c,col,cx-5,y-2,10,2);px(c,hi,cx-3,y-2,6,1);
-    if(a.classId==='oxossi'){px(c,'#527c43',cx-8,y-5,3,5);px(c,'#82c85b',cx-7,y-6,2,3);}
-    if(a.classId==='ogum'||a.classId==='xango'){px(c,hi,cx-1,y-5,2,3);px(c,hi,cx-4,y-3,8,1);}
-    if(a.classId==='boiadeiro'){px(c,'#8d6235',cx-8,y-1,16,2);px(c,hi,cx-2,y,4,1);}
+    brim();
+    if(a.classId==='oxossi'){c.beginPath();c.moveTo(cx-7,y-2);c.quadraticCurveTo(cx-10,y-9,cx-6,y-10);c.quadraticCurveTo(cx-2,y-7,cx-3,y-2);c.fillStyle='#527c43';c.strokeStyle=OUT;c.lineWidth=.8;c.fill();c.stroke();c.beginPath();c.moveTo(cx-6,y-3);c.quadraticCurveTo(cx-5,y-8,cx-4,y-8);c.strokeStyle='#c8e982';c.stroke();}
+    if(a.classId==='ogum'||a.classId==='xango'){c.beginPath();c.moveTo(cx-1,y-4);c.lineTo(cx,y-10);c.lineTo(cx+2,y-4);c.closePath();c.fillStyle=hi;c.strokeStyle=OUT;c.lineWidth=.7;c.fill();c.stroke();}
+    if(a.classId==='boiadeiro'){c.strokeStyle='#8d6235';c.lineWidth=2;c.beginPath();c.ellipse(cx,y-1,8,2.2,0,Math.PI,Math.PI*2);c.stroke();c.strokeStyle=hi;c.lineWidth=.8;c.beginPath();c.ellipse(cx,y-1,6,1.2,0,Math.PI,Math.PI*2);c.stroke();}
   }
 }
 function amulet(c,d,f,a){const g=GEAR[a.gear?.amulet];if(!g)return;const color=g.id==='amuleto_luz'?'#fff0a0':'#95e49a',y=18+bobOf(f);px(c,'#292832',cx-2,y,4,4);px(c,color,cx-1,y+1,2,2);px(c,'#fff8d1',cx,y+1,1,1);}
@@ -138,8 +142,8 @@ export function ensureLayer(scene, kind, a) {
   const key = layerKey(kind, a); if (!key || scene.textures.exists(key)) return key;
   // Desenha em resolução dupla e reduz de forma nítida na cena: contorno de cabelo,
   // rosto e roupa fica menos serrilhado sem abandonar o pixel art.
-  const frame=64,cv = document.createElement('canvas'); cv.width = COLS * frame; cv.height = 4 * frame; const c = cv.getContext('2d');
-  for (let r = 0; r < 4; r++) for (let col = 0; col < COLS; col++) { c.save(); c.translate(col * frame, r * frame); c.scale(2,2); c.beginPath(); c.rect(0, 0, 32, 32); c.clip(); DRAW[kind](c, DIRS[r], info(col), a); c.restore(); }
+  const frame=96,cv = document.createElement('canvas'); cv.width = COLS * frame; cv.height = 4 * frame; const c = cv.getContext('2d');
+  for (let r = 0; r < 4; r++) for (let col = 0; col < COLS; col++) { c.save(); c.translate(col * frame, r * frame); c.scale(2,2); c.translate(8,10); c.beginPath(); c.rect(-8,-10,48,48); c.clip(); DRAW[kind](c, DIRS[r], info(col), a); c.restore(); }
   const tex = scene.textures.addCanvas(key, cv);
   for (let i = 0; i < COLS * 4; i++) tex.add('f' + i, 0, (i % COLS) * frame, Math.floor(i / COLS) * frame, frame, frame);
   return key;
