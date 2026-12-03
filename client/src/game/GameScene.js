@@ -182,11 +182,20 @@ export default class GameScene extends Phaser.Scene {
           basin.add([this.add.ellipse(0,4,44,22,0x455565,1).setStrokeStyle(3,0xc8d7df,.9),this.add.ellipse(0,2,34,15,0x328fc0,.95).setStrokeStyle(2,0xa8e9ef,.9),this.add.rectangle(0,-5,8,15,0x91b7c2,1).setStrokeStyle(2,0xe4e2c9,.9),this.add.ellipse(0,-12,12,5,0xa4efff,.9)]);
           this.tweens.add({targets:basin.list[3],scaleX:1.35,alpha:.55,duration:700,yoyo:true,repeat:-1});this.tweens.add({targets:basin.list[1],scaleX:1.06,duration:1100,yoyo:true,repeat:-1});break;
         }
-        case O.TREE:
-          add(this.add.image(X + 12, Y + 13, 't_shadow').setAlpha(0.34).setScale(1.8, 1.15).setDepth(1));
-          add(this.add.image(X + 8, Y + 24, 't_palm_trunk').setOrigin(.5, 1).setDepth(base));
-          { const c = add(this.add.image(X + 8, Y - 7, 't_palm_canopy').setOrigin(.5, .58).setDepth(4000 + Y)); this.canopies.push({ img: c, x0: X + 8 - 47, x1: X + 8 + 47, y0: Y - 7 - 46, y1: Y + 20 }); }
+        case O.TREE: {
+          const broadleaf = map.id !== 'overworld' && map.id !== 'presente' && ((tx * 3 + ty * 5) % 4 !== 0);
+          add(this.add.image(X + 12, Y + 13, 't_shadow').setAlpha(0.34).setScale(broadleaf ? 1.35 : 1.8, 1.15).setDepth(1));
+          if (broadleaf) {
+            add(this.add.image(X + 8, Y + 24, 't_trunk').setOrigin(.5, 1).setDepth(base));
+            const canopy = add(this.add.image(X + 8, Y + 3, 't_canopy').setOrigin(.5, .78).setDepth(4000 + Y));
+            this.canopies.push({ img: canopy, x0: X + 8 - 32, x1: X + 8 + 32, y0: Y - 38, y1: Y + 18 });
+          } else {
+            add(this.add.image(X + 8, Y + 24, 't_palm_trunk').setOrigin(.5, 1).setDepth(base));
+            const canopy = add(this.add.image(X + 8, Y - 7, 't_palm_canopy').setOrigin(.5, .58).setDepth(4000 + Y));
+            this.canopies.push({ img: canopy, x0: X + 8 - 47, x1: X + 8 + 47, y0: Y - 53, y1: Y + 20 });
+          }
           break;
+        }
         case O.ROCK: add(this.add.image(X + 9, Y + 13, 't_shadow').setAlpha(0.25).setScale(0.6, 0.7).setDepth(1)); add(this.add.image(X, Y, 't_rock').setOrigin(0).setDepth(base)); break;
         case O.BUSH: add(this.add.image(X + 9, Y + 13, 't_shadow').setAlpha(0.25).setScale(0.6, 0.7).setDepth(1)); add(this.add.image(X, Y, 't_bush').setOrigin(0).setDepth(base)); break;
         case O.CACTUS: add(this.add.image(X+8,Y+13,'t_shadow').setAlpha(.27).setScale(.8,.65).setDepth(1));add(this.add.image(X+8,Y-2,'t_cactus').setOrigin(.5,.1).setDepth(base));break;
