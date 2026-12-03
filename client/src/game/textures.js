@@ -22,19 +22,23 @@ const water = f => mk(16, 16, c => {
   const r = mulberry(11+f*31); for (let i = 0; i < 5; i++) { const x = (((r() * 12) | 0) + f * 3) % 13, y = (r() * 15) | 0; px(c, '#5a9ae8', x, y, 3, 1); px(c, '#9cd0ff', x + 1, y, 1, 1);px(c,'#b9e8ff',x+2,y+1,2,1); }
 });
 export const TILES = {
-  g0: grass(1, 3), g1: grass(2, 6), w0: water(0), w1: water(1),
+  // Variações por célula eliminam o padrão repetido em caminhos e campos grandes.
+  g0: grass(1, 3), g1: grass(2, 6), g2: grass(31, 5), g3: grass(47, 8), w0: water(0), w1: water(1),
   sky: mk(16,16,c=>{px(c,'#354b75',0,0,16,16);px(c,'#3d5683',1,2,14,12);for(const [x,y]of[[2,3],[11,2],[7,8],[14,12]]){px(c,'#cbdcff',x,y,1,1);px(c,'#8eb7e8',x-1,y,3,1);}}),
   cloud: mk(16,16,c=>{px(c,'#92a9c9',0,0,16,16);px(c,'#aabed9',0,2,16,12);px(c,'#d5e5f5',1,7,14,8);px(c,'#ecf4ff',3,5,10,9);px(c,'#f8fbff',5,3,6,10);px(c,'#7f98bb',0,14,16,2);px(c,'#b8cee8',2,1,4,2);}),
   sand: mk(16, 16, c => { px(c, '#d6bd83', 0, 0, 16, 16); scatter(c, 4, ['#c9ad70', '#ead69c', '#bda16c','#f1dfaa'], 34);px(c,'#f5e6b9',2,3,5,1);px(c,'#ad9160',9,11,4,1);px(c,'#8c7956',0,15,16,1); }),
-  path: mk(16,16,c=>{
-    px(c,'#587a50',0,0,16,16);px(c,'#76916a',0,1,16,14);
-    const stones=[[1,1,6,4],[8,0,6,5],[0,6,5,4],[6,6,5,4],[12,6,4,4],[2,11,6,4],[9,11,6,4]];
-    stones.forEach(([x,y,w,h],i)=>{const col=['#bdb394','#c9bea0','#b3aa91','#d0c4a2','#c0b79d','#aa9f86','#d1c6a5'][i];c.beginPath();c.ellipse(x+w/2,y+h/2,w/2,h/2,(i%2?-.08:.05),0,Math.PI*2);c.fillStyle='#777363';c.fill();c.beginPath();c.ellipse(x+w/2,y+h/2-.45,w/2-.45,h/2-.42,(i%2?-.08:.05),0,Math.PI*2);c.fillStyle=col;c.fill();c.beginPath();c.ellipse(x+w*.43,y+h*.29,w*.28,h*.15,0,Math.PI,Math.PI*2);c.fillStyle='rgba(244,235,202,.55)';c.fill();});
-    c.fillStyle='#8da46d';c.beginPath();c.ellipse(0,8,1.4,3,0,0,Math.PI*2);c.ellipse(15,5,1.6,2,0,0,Math.PI*2);c.fill();
-  }),
+  path: stonePath(7), path2: stonePath(21), path3: stonePath(39),
   wood: mk(16, 16, c => { px(c, '#a9703c', 0, 0, 16, 16); for (let y = 3; y < 16; y += 4) px(c, '#7e4f27', 0, y, 16, 1); px(c, '#7e4f27', 5, 0, 1, 3); px(c, '#7e4f27', 11, 4, 1, 3); px(c, '#7e4f27', 3, 8, 1, 3); px(c, '#7e4f27', 9, 12, 1, 3); scatter(c, 7, ['#bf8850'], 14); }),
   stone: mk(16, 16, c => { px(c, '#59647a', 0, 0, 16, 16);px(c,'#817f8c',1,1,14,14);px(c,'#a8a0a0',2,2,12,11);for(const [x,y]of[[1,6],[8,2],[7,9],[12,6]])px(c,'#645e70',x,y,2,2);px(c,'#d2c2b1',2,2,4,1);px(c,'#c7b8a6',9,9,4,1);px(c,'#454d62',0,15,16,1); }),
 };
+function stonePath(seed) { return mk(16,16,c=>{
+  px(c,'#587a50',0,0,16,16);px(c,'#76916a',0,1,16,14);
+  const r=mulberry(seed), stones=[];
+  // Pedras irregulares com juntas escuras e bordas iluminadas.
+  for(let y=-1;y<16;y+=5){let x=-2+((y/5|0)%2)*2;while(x<16){const w=4+Math.floor(r()*3),h=3+Math.floor(r()*2),sx=x+Math.floor(r()*2),sy=y+Math.floor(r()*2);stones.push([sx,sy,w,h]);x+=w+1;}}
+  stones.forEach(([x,y,w,h],i)=>{const col=['#bdb394','#c9bea0','#b3aa91','#d0c4a2','#c0b79d','#aa9f86','#d1c6a5'][Math.floor(r()*7)];c.beginPath();c.ellipse(x+w/2,y+h/2,w/2,h/2,(i%2?-.08:.05),0,Math.PI*2);c.fillStyle='#706d5c';c.fill();c.beginPath();c.ellipse(x+w/2,y+h/2-.55,w/2-.45,h/2-.45,(i%2?-.08:.05),0,Math.PI*2);c.fillStyle=col;c.fill();c.beginPath();c.ellipse(x+w*.43,y+h*.29,w*.28,h*.15,0,Math.PI,Math.PI*2);c.fillStyle='rgba(244,235,202,.55)';c.fill();});
+  c.fillStyle='#8da46d';c.beginPath();c.ellipse(0,8,1.4,3,0,0,Math.PI*2);c.ellipse(15,5,1.6,2,0,0,Math.PI*2);c.fill();
+}); }
 const houseTexture=(kind)=>mk(160,132,c=>{
   const palettes={home:{roof:'#32794b',light:'#76b75b',shade:'#194b37',wall:'#c9a879',dark:'#604a37',trim:'#e6ce9d',door:'#75462f'},shop:{roof:'#b64942',light:'#ed8060',shade:'#702f3b',wall:'#ddc89c',dark:'#57433b',trim:'#f6dc9e',door:'#684331'},inn:{roof:'#386c91',light:'#75abc1',shade:'#26425d',wall:'#d5bd91',dark:'#544639',trim:'#f4dda3',door:'#704b38'},smith:{roof:'#5b4b50',light:'#a56e58',shade:'#342c36',wall:'#958d7d',dark:'#403638',trim:'#f0bf65',door:'#49352e'},townhall:{roof:'#526a9c',light:'#92a9ce',shade:'#293b65',wall:'#dbc594',dark:'#594832',trim:'#ffe4a7',door:'#65442e'}};
   const p=palettes[kind]||palettes.home,poly=(pts,color)=>{c.fillStyle=color;c.beginPath();c.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)c.lineTo(...pts[i]);c.closePath();c.fill();c.strokeStyle='#342b28';c.lineWidth=4;c.stroke();};
@@ -203,7 +207,7 @@ export function makeTextures(scene) {
 export function buildGround(scene, map) {
   const key = 'gnd_' + map.id;
   if (!scene.textures.exists(key + '_a')) {
-    const names = { [G.GRASS]: 'g0', [G.GRASS2]: 'g1', [G.SAND]: 'sand', [G.PATH]: 'path', [G.WOOD]: 'wood', [G.STONE]: 'stone', [G.CLOUD]:'cloud', [G.SKY]:'sky' };
+    const names = { [G.GRASS]: ['g0','g2'], [G.GRASS2]: ['g1','g3'], [G.SAND]: 'sand', [G.PATH]: ['path','path2','path3'], [G.WOOD]: 'wood', [G.STONE]: 'stone', [G.CLOUD]:'cloud', [G.SKY]:'sky' };
     ['a', 'b'].forEach((f, fi) => {
       const c = document.createElement('canvas'); c.width = map.w * TILE; c.height = map.h * TILE; const x = c.getContext('2d');
       const isW = (tx, ty) => tx >= 0 && ty >= 0 && tx < map.w && ty < map.h && map.ground[ty * map.w + tx] === G.WATER;
@@ -215,7 +219,8 @@ export function buildGround(scene, map) {
           if (!isW(tx, ty - 1)) x.fillRect(X, Y, 16, 1); if (!isW(tx, ty + 1)) x.fillRect(X, Y + 15, 16, 1);
           if (!isW(tx - 1, ty)) x.fillRect(X, Y, 1, 16); if (!isW(tx + 1, ty)) x.fillRect(X + 15, Y, 1, 16);
         } else {
-          x.drawImage(TILES[names[g]], X, Y);
+          const options=names[g],variant=Array.isArray(options)?options[((Math.imul(tx+11,73856093)^Math.imul(ty+17,19349663))>>>0)%options.length]:options;
+          x.drawImage(TILES[variant], X, Y);
           x.fillStyle = 'rgba(0,0,0,.18)'; if (isW(tx, ty - 1)) x.fillRect(X, Y, 16, 2);   // sombra da margem
           const detail=mulberry(tx*92821+ty*68917+g*71);
           if(g===G.GRASS||g===G.GRASS2){for(let n=0;n<4;n++){const px=X+2+Math.floor(detail()*12),py=Y+3+Math.floor(detail()*11),lean=(detail()-.5)*2.5;x.lineCap='round';x.lineWidth=.7;x.strokeStyle=detail()>.48?'rgba(177,226,119,.72)':'rgba(24,74,39,.65)';x.beginPath();x.moveTo(px,py+2);x.quadraticCurveTo(px+lean,py,px+lean,py-1-detail()*2);x.stroke();if(n===2&&detail()>.78){x.fillStyle='rgba(239,195,125,.9)';x.beginPath();x.ellipse(px+2,py,1.2,.7,-.3,0,Math.PI*2);x.fill();}}}
