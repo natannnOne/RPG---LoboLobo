@@ -11,7 +11,7 @@ export class Avatar {
     Object.assign(this, { scene, id: d.id, name: d.name, role: d.role, isMe, x: d.x, y: d.y, dir: d.d || 'down', state: d.s || 'idle', inv: !!d.inv, animT: 0, slashT: -1, buf: [], frame: null, bubble: null });
     this.gear=d.gear||{};
     this.shadow = scene.add.image(0, -1, 't_shadow').setAlpha(0.38).setScale(0.75, 0.8);
-    this.sprites = LAYERS.map(() => scene.add.sprite(0, 0, 't_shadow').setOrigin(0.5, 29 / 32).setScale(0.5).setVisible(false));
+    this.sprites = LAYERS.map(() => scene.add.sprite(0, 0, 't_shadow').setOrigin(0.5, 39 / 48).setScale(0.5).setVisible(false));
     this.customSprite = scene.add.sprite(0, 0, 'avatar_mago', '0').setOrigin(0.5, 39 / 40).setVisible(false);
     this.container = scene.add.container(this.x, this.y, [this.shadow, ...this.sprites, this.customSprite]);
     this.label = scene.add.text(0, 0, this.name, { ...FONT, color: this.role === 'staff' ? '#ffd84a' : '#ffffff', stroke: '#000', strokeThickness: 2 }).setOrigin(0.5, 1).setDepth(9500);
