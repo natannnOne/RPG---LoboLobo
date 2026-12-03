@@ -183,9 +183,9 @@ export default class GameScene extends Phaser.Scene {
           this.tweens.add({targets:basin.list[3],scaleX:1.35,alpha:.55,duration:700,yoyo:true,repeat:-1});this.tweens.add({targets:basin.list[1],scaleX:1.06,duration:1100,yoyo:true,repeat:-1});break;
         }
         case O.TREE:
-          add(this.add.image(X + 11, Y + 14, 't_shadow').setAlpha(0.28).setScale(1.2, 1).setDepth(1));                  // sombra projetada (sol vindo do noroeste)
-          add(this.add.image(X, Y, 't_trunk').setOrigin(0).setDepth(base));
-          { const c = add(this.add.image(X + 8, Y + 9, 't_canopy').setOrigin(0.5, 1).setDepth(4000 + Y)); this.canopies.push({ img: c, x0: X + 8 - 32, x1: X + 8 + 32, y0: Y + 9 - 52, y1: Y + 9 }); }
+          add(this.add.image(X + 12, Y + 13, 't_shadow').setAlpha(0.34).setScale(1.8, 1.15).setDepth(1));
+          add(this.add.image(X + 8, Y + 24, 't_palm_trunk').setOrigin(.5, 1).setDepth(base));
+          { const c = add(this.add.image(X + 8, Y - 7, 't_palm_canopy').setOrigin(.5, .58).setDepth(4000 + Y)); this.canopies.push({ img: c, x0: X + 8 - 47, x1: X + 8 + 47, y0: Y - 7 - 46, y1: Y + 20 }); }
           break;
         case O.ROCK: add(this.add.image(X + 9, Y + 13, 't_shadow').setAlpha(0.25).setScale(0.6, 0.7).setDepth(1)); add(this.add.image(X, Y, 't_rock').setOrigin(0).setDepth(base)); break;
         case O.BUSH: add(this.add.image(X + 9, Y + 13, 't_shadow').setAlpha(0.25).setScale(0.6, 0.7).setDepth(1)); add(this.add.image(X, Y, 't_bush').setOrigin(0).setDepth(base)); break;
@@ -208,12 +208,12 @@ export default class GameScene extends Phaser.Scene {
     }
     for(const b of map.buildings||[]){
       const texture=b.type==='townhall'?'t_house_townhall':b.type==='shop'?'t_house_shop':b.type==='inn'?'t_house_inn':b.type==='smith'?'t_house_smith':'t_house_home';
-      const width=b.type==='townhall'?176:112,height=b.type==='townhall'?120:96;
+      const width=b.type==='townhall'?176:144,height=b.type==='townhall'?142:122;
       const x=(b.tx+b.w/2)*TILE,y=(b.ty+b.h)*TILE;
       add(this.add.ellipse(x,y-3,width*.46,13,0x14201b,.32).setDepth(y-1));
       const sprite=add(this.add.image(x,y,texture).setOrigin(.5,1).setDepth(y+8));
       // Prédios são cenográficos; a colisão e a porta continuam determinadas pelo mapa compartilhado.
-      sprite.setScale(Math.min(1,b.w*TILE/width),Math.min(1,(b.h+1)*TILE/height));
+      sprite.setScale(b.type==='townhall'?1.02:.84);
       if(['shop','inn','smith'].includes(b.type)){
         const tag=add(this.add.text(x,y-height*.56,b.type==='shop'?'MERCADO':b.type==='inn'?'ESTALAGEM':'FERREIRO',{fontFamily:'monospace',fontSize:'8px',fontStyle:'bold',color:'#fff1c5',stroke:'#38271f',strokeThickness:3}).setOrigin(.5).setDepth(y+9));
       }
@@ -348,7 +348,7 @@ export default class GameScene extends Phaser.Scene {
       if (Math.abs(c.x0 + 19 - px) > 64 || Math.abs(c.y1 - py) > 64) continue;
       const under = px > c.x0 && px < c.x1 && py > c.y0 && py < c.y1 + 14;
       c.img.alpha += ((under ? 0.3 : 1) - c.img.alpha) * Math.min(1, dt * 8);
-      c.img.rotation=Math.sin((this.time.now+c.y0*13)/1450)*.012;
+      c.img.rotation=Math.sin((this.time.now+c.y0*13)/1450)*.022;
     }
   }
 
