@@ -4,6 +4,7 @@ export const BIOMES = {
   sertao:{id:'sertao',name:'Castelo da Pedra · Sertão Dourado',subtitle:'Pedreiras, muralhas e ruínas de pedra',icon:'☀️',color:'#e4ad56',level:3},
   mangue:{id:'mangue',name:'Águas Claras · Porto das Marés',subtitle:'Cais, farol e raízes encantadas',icon:'🌙',color:'#6bc4c1',level:4},
   astral:{id:'astral',name:'Reino da Luz · Aruanda',subtitle:'Jardins luminosos e observatórios',icon:'✦',color:'#ba8bff',level:5},
+  dungeon_ruinas:{id:'dungeon_ruinas',name:'Ruínas do Sol Partido',subtitle:'Dungeon do Sertão · entrada pelo portal nas Pedras Douradas',icon:'⛏️',color:'#e4a45a',level:6,dungeon:true},
   presente:{id:'presente',name:'Ilha dos Presentes · Evento',subtitle:'Uma ilha secreta com praça, cristais e lembranças de Graalia',icon:'🎁',color:'#ffc86b',level:1,event:true}
 };
 export const ITEM_ORDER=['pocao','erva','cristal','semente','carne','presente_evento'];
@@ -35,9 +36,9 @@ export const GEAR={
   amuleto_luz:{id:'amuleto_luz',name:'Amuleto de Luz',icon:'🔆',category:'Amuletos',slot:'amulet',price:900,attack:2,defense:1,description:'Equilibra firmeza e poder de ataque.'}
 };
 export const MOUNTS={
-  jaguatirica:{id:'jaguatirica',name:'Jaguatirica da Mata',icon:'🐆',color:'#d68d52',speed:1.62,description:'Ágil entre as árvores.'},
-  lobo:{id:'lobo',name:'Lobo de Graalia',icon:'🐺',color:'#b8c7de',speed:1.72,description:'Companheiro veloz das longas estradas.'},
-  capivara:{id:'capivara',name:'Capivara do Mangue',icon:'🦫',color:'#bd966d',speed:1.5,description:'Tranquila e firme perto das águas.'}
+  jaguatirica:{id:'jaguatirica',name:'Jaguatirica da Mata',icon:'🐆',color:'#d68d52',speed:1.62,stamina:82,handling:94,price:0,terrain:'Mata',description:'Ágil entre as árvores, com ótima resposta nas curvas.'},
+  lobo:{id:'lobo',name:'Lobo de Graalia',icon:'🐺',color:'#b8c7de',speed:1.78,stamina:76,handling:82,price:620,terrain:'Campos e estradas',description:'Companheiro veloz, ideal para percorrer longas estradas.'},
+  capivara:{id:'capivara',name:'Capivara do Mangue',icon:'🦫',color:'#bd966d',speed:1.5,stamina:98,handling:72,price:480,terrain:'Mangue e margens',description:'Firme e resistente, atravessa com tranquilidade as rotas alagadas.'}
 };
 export const MONSTERS={
   loboSombrio:{id:'loboSombrio',name:'Lobo da Neblina',icon:'🐺',color:'#b9c7df',hp:48,damage:7,speed:28,aggro:145,range:22,xp:12,drop:'carne',biomes:['overworld','mata']},
@@ -48,6 +49,8 @@ export const MONSTERS={
   guardiaoRaizes:{id:'guardiaoRaizes',name:'Guardião das Raízes Antigas',icon:'🌳',color:'#8ff0a0',hp:1200,damage:28,speed:24,aggro:280,range:42,xp:340,drop:'semente',boss:true,biomes:['mata']},
   serpenteSol:{id:'serpenteSol',name:'Serpente do Sol Partido',icon:'🐉',color:'#ffb45f',hp:1450,damage:32,speed:30,aggro:290,range:44,xp:390,drop:'cristal',boss:true,biomes:['sertao']},
   leviataMare:{id:'leviataMare',name:'Leviatã das Marés',icon:'🐋',color:'#80e8f2',hp:1600,damage:30,speed:26,aggro:300,range:46,xp:420,drop:'erva',boss:true,biomes:['mangue']},
-  sentinelaAstral:{id:'sentinelaAstral',name:'Sentinela Astral',icon:'🌌',color:'#d1a5ff',hp:1750,damage:34,speed:32,aggro:310,range:48,xp:480,drop:'presente_evento',boss:true,biomes:['astral']}
+  sentinelaAstral:{id:'sentinelaAstral',name:'Sentinela Astral',icon:'🌌',color:'#d1a5ff',hp:1750,damage:34,speed:32,aggro:310,range:48,xp:480,drop:'presente_evento',boss:true,biomes:['astral']},
+  sombraRuinas:{id:'sombraRuinas',name:'Sentinela das Ruínas',icon:'🗿',color:'#dca96b',hp:82,damage:12,speed:22,aggro:125,range:24,xp:36,drop:'cristal',biomes:['dungeon_ruinas']},
+  guardiaoRuinas:{id:'guardiaoRuinas',name:'Guardião do Sol Partido',icon:'☀️',color:'#ffd07a',hp:2400,damage:38,speed:22,aggro:240,range:40,xp:650,drop:'cristal',boss:true,biomes:['dungeon_ruinas']}
 };
 
