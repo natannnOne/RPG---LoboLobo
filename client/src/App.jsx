@@ -85,7 +85,7 @@ function Login({ onDone,isMobile=false }) {
     <div className={`${pe} absolute inset-0 grid place-items-center bg-black/70`}>
       <form onSubmit={submit} className="w-80 rounded-xl border border-amber-500/40 bg-slate-900 p-6 text-slate-100 shadow-2xl">
         <h1 className="mb-1 text-center text-2xl font-bold text-amber-300">🐺 LokoLobo Brazil</h1>
-        <p className="mb-4 text-center text-xs text-slate-400">{isMobile?'Controles de toque para mover, usar poderes e interagir':'WASD/Setas mover • Q E R F poderes • ESPAÇO golpear • Enter chat • F2 RC'}</p>
+        <p className="mb-4 text-center text-xs text-slate-400">{isMobile?'Controles de toque para mover, usar poderes e interagir':'WASD/Setas mover • Q E R F poderes • G interagir/porta • Espaço golpear • Enter chat • F2 RC'}</p>
         <input autoFocus={!isMobile} value={name} onChange={e => setName(e.target.value)} placeholder="Nome (3–14 letras)" className="mb-2 w-full rounded bg-slate-800 px-3 py-2 outline-none ring-1 ring-slate-600 focus:ring-amber-400" />
         <input type="password" value={pw} onChange={e => setPw(e.target.value)} placeholder="Senha (opcional; staff obrigatória)" className="mb-3 w-full rounded bg-slate-800 px-3 py-2 outline-none ring-1 ring-slate-600 focus:ring-amber-400" />
         {err && <div className="mb-2 text-sm text-red-400">{err}</div>}
@@ -160,7 +160,7 @@ function GameApp() {
           {custom && <Customizer app={app} onChange={a => { setApp(a); socket.emit('appearance', a); }} onClose={() => setCustom(false)} />}
           <div className={`absolute ${isMobile?'bottom-[112px] left-2 w-[min(52vw,17rem)]':'bottom-3 left-3 w-96 max-w-[90vw]'} text-xs`}>
             <div className={`mb-1 overflow-hidden rounded bg-black/45 p-1.5 [text-shadow:0_1px_2px_#000] ${isMobile?'max-h-14 text-[10px]':'max-h-40'}`}>
-              {chat.slice(-8).map((c, i) => <div key={i} className={c.private?'text-violet-100':''}>{c.private&&<span className="mr-1 rounded bg-violet-500/30 px-1 text-[9px]">PRIVADO</span>}<b className="text-amber-200">{c.name}{c.private?(c.id===socket.id?' → ':' → você'):''}:</b> {c.text}</div>)}
+              {chat.slice(-8).map((c, i) => <div key={i} className={c.private?'text-violet-100':''}>{c.private&&<span className="mr-1 rounded bg-violet-500/30 px-1 text-[9px]">PRIVADO</span>}<b className="text-amber-200">{c.name}{c.private?(c.id===socket.id?` → ${c.to||'você mesmo'}`:' → você'):''}:</b> {c.text}</div>)}
             </div>
             <input ref={input} data-game-text-input onKeyDown={e=>{e.stopPropagation();send(e);}} maxLength={120} placeholder="Enter: chat • /w Nome mensagem: privado • /e emote" className={`${pe} w-full rounded bg-slate-900/90 px-2 py-1.5 outline-none ring-1 ring-slate-600 focus:ring-amber-400`} />
           </div>
@@ -184,4 +184,3 @@ function GameApp() {
 export default function App() {
   return <GameApp/>;
 }
-

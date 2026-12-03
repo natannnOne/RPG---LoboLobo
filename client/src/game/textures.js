@@ -22,7 +22,7 @@ const water = f => mk(16, 16, c => {
   const r = mulberry(11+f*31); for (let i = 0; i < 5; i++) { const x = (((r() * 12) | 0) + f * 3) % 13, y = (r() * 15) | 0; px(c, '#5a9ae8', x, y, 3, 1); px(c, '#9cd0ff', x + 1, y, 1, 1);px(c,'#b9e8ff',x+2,y+1,2,1); }
 });
 export const TILES = {
-  // Variações por célula eliminam o padrão repetido em caminhos e campos grandes.
+  // Variações usadas por célula evitam o padrão repetido de tabuleiro em áreas grandes.
   g0: grass(1, 3), g1: grass(2, 6), g2: grass(31, 5), g3: grass(47, 8), w0: water(0), w1: water(1),
   sky: mk(16,16,c=>{px(c,'#354b75',0,0,16,16);px(c,'#3d5683',1,2,14,12);for(const [x,y]of[[2,3],[11,2],[7,8],[14,12]]){px(c,'#cbdcff',x,y,1,1);px(c,'#8eb7e8',x-1,y,3,1);}}),
   cloud: mk(16,16,c=>{px(c,'#92a9c9',0,0,16,16);px(c,'#aabed9',0,2,16,12);px(c,'#d5e5f5',1,7,14,8);px(c,'#ecf4ff',3,5,10,9);px(c,'#f8fbff',5,3,6,10);px(c,'#7f98bb',0,14,16,2);px(c,'#b8cee8',2,1,4,2);}),
@@ -31,16 +31,28 @@ export const TILES = {
   wood: mk(16, 16, c => { px(c, '#a9703c', 0, 0, 16, 16); for (let y = 3; y < 16; y += 4) px(c, '#7e4f27', 0, y, 16, 1); px(c, '#7e4f27', 5, 0, 1, 3); px(c, '#7e4f27', 11, 4, 1, 3); px(c, '#7e4f27', 3, 8, 1, 3); px(c, '#7e4f27', 9, 12, 1, 3); scatter(c, 7, ['#bf8850'], 14); }),
   stone: mk(16, 16, c => { px(c, '#59647a', 0, 0, 16, 16);px(c,'#817f8c',1,1,14,14);px(c,'#a8a0a0',2,2,12,11);for(const [x,y]of[[1,6],[8,2],[7,9],[12,6]])px(c,'#645e70',x,y,2,2);px(c,'#d2c2b1',2,2,4,1);px(c,'#c7b8a6',9,9,4,1);px(c,'#454d62',0,15,16,1); }),
 };
+
 function stonePath(seed) { return mk(16,16,c=>{
   px(c,'#587a50',0,0,16,16);px(c,'#76916a',0,1,16,14);
   const r=mulberry(seed), stones=[];
-  // Pedras irregulares com juntas escuras e bordas iluminadas.
+  // Lajotas de formatos e alinhamentos diferentes, com junta escura e face iluminada.
   for(let y=-1;y<16;y+=5){let x=-2+((y/5|0)%2)*2;while(x<16){const w=4+Math.floor(r()*3),h=3+Math.floor(r()*2),sx=x+Math.floor(r()*2),sy=y+Math.floor(r()*2);stones.push([sx,sy,w,h]);x+=w+1;}}
   stones.forEach(([x,y,w,h],i)=>{const col=['#bdb394','#c9bea0','#b3aa91','#d0c4a2','#c0b79d','#aa9f86','#d1c6a5'][Math.floor(r()*7)];c.beginPath();c.ellipse(x+w/2,y+h/2,w/2,h/2,(i%2?-.08:.05),0,Math.PI*2);c.fillStyle='#706d5c';c.fill();c.beginPath();c.ellipse(x+w/2,y+h/2-.55,w/2-.45,h/2-.45,(i%2?-.08:.05),0,Math.PI*2);c.fillStyle=col;c.fill();c.beginPath();c.ellipse(x+w*.43,y+h*.29,w*.28,h*.15,0,Math.PI,Math.PI*2);c.fillStyle='rgba(244,235,202,.55)';c.fill();});
+  // Musgo fino nas beiradas dá uma transição mais natural entre rua e vegetação.
   c.fillStyle='#8da46d';c.beginPath();c.ellipse(0,8,1.4,3,0,0,Math.PI*2);c.ellipse(15,5,1.6,2,0,0,Math.PI*2);c.fill();
 }); }
+function dirtTrack(seed,mask,biome){return mk(16,16,c=>{
+  const r=mulberry(seed),palette=biome==='sertao'?['#b8975f','#c5a66f','#ad8b55','#d3b67d','#997849']:biome==='mangue'?['#8f795b','#a58c67','#806e52','#b39a72','#746447']:['#8b7049','#9c8052','#806643','#b08f5b','#735b3e'];
+  const ground=biome==='sertao'?'#d6bd83':biome==='astral'?'#59647a':'#347942';c.fillStyle=ground;c.fillRect(0,0,16,16);
+  const ends=[];if(mask&1)ends.push([8,0]);if(mask&2)ends.push([16,8]);if(mask&4)ends.push([8,16]);if(mask&8)ends.push([0,8]);
+  c.beginPath();c.arc(8,8,5.8,0,Math.PI*2);c.fillStyle='#604b36';c.fill();c.lineCap='square';c.lineWidth=11;c.strokeStyle='#604b36';c.beginPath();for(const [x,y]of ends){c.moveTo(8,8);c.lineTo(x,y);}c.stroke();
+  c.beginPath();c.arc(8,8,5.1,0,Math.PI*2);c.fillStyle=palette[1];c.fill();c.lineWidth=9;c.strokeStyle=palette[1];c.beginPath();for(const [x,y]of ends){c.moveTo(8,8);c.lineTo(x,y);}c.stroke();
+  const distance=(px,py,[x,y])=>{const dx=x-8,dy=y-8,t=Math.max(0,Math.min(1,((px-8)*dx+(py-8)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(px-(8+dx*t),py-(8+dy*t));};
+  for(let i=0;i<15;i++){const x=2+Math.floor(r()*12),y=2+Math.floor(r()*12),inside=ends.length?ends.some(e=>distance(x,y,e)<4.5):Math.hypot(x-8,y-8)<4.5;if(inside){c.fillStyle=palette[Math.floor(r()*palette.length)];c.fillRect(x,y,1+Math.floor(r()*2),1);}}
+  c.fillStyle='rgba(74,56,39,.52)';for(const [x,y]of ends){if(x===16)c.fillRect(14,2,2,1);if(x===0)c.fillRect(0,13,2,1);if(y===0)c.fillRect(2,0,1,2);if(y===16)c.fillRect(13,14,1,2);}
+});}
 const houseTexture=(kind)=>mk(160,132,c=>{
-  const palettes={home:{roof:'#32794b',light:'#76b75b',shade:'#194b37',wall:'#c9a879',dark:'#604a37',trim:'#e6ce9d',door:'#75462f'},shop:{roof:'#b64942',light:'#ed8060',shade:'#702f3b',wall:'#ddc89c',dark:'#57433b',trim:'#f6dc9e',door:'#684331'},inn:{roof:'#386c91',light:'#75abc1',shade:'#26425d',wall:'#d5bd91',dark:'#544639',trim:'#f4dda3',door:'#704b38'},smith:{roof:'#5b4b50',light:'#a56e58',shade:'#342c36',wall:'#958d7d',dark:'#403638',trim:'#f0bf65',door:'#49352e'},townhall:{roof:'#526a9c',light:'#92a9ce',shade:'#293b65',wall:'#dbc594',dark:'#594832',trim:'#ffe4a7',door:'#65442e'}};
+  const palettes={home:{roof:'#32794b',light:'#76b75b',shade:'#194b37',wall:'#c9a879',dark:'#604a37',trim:'#e6ce9d',door:'#75462f'},home2:{roof:'#7b4a45',light:'#bd7455',shade:'#4c3035',wall:'#d2b890',dark:'#594235',trim:'#f0d19a',door:'#75462f'},home3:{roof:'#74653a',light:'#b09a51',shade:'#393b32',wall:'#c9b18a',dark:'#514331',trim:'#e8d69b',door:'#69462f'},shop:{roof:'#b64942',light:'#ed8060',shade:'#702f3b',wall:'#ddc89c',dark:'#57433b',trim:'#f6dc9e',door:'#684331'},inn:{roof:'#386c91',light:'#75abc1',shade:'#26425d',wall:'#d5bd91',dark:'#544639',trim:'#f4dda3',door:'#704b38'},smith:{roof:'#5b4b50',light:'#a56e58',shade:'#342c36',wall:'#958d7d',dark:'#403638',trim:'#f0bf65',door:'#49352e'},townhall:{roof:'#526a9c',light:'#92a9ce',shade:'#293b65',wall:'#dbc594',dark:'#594832',trim:'#ffe4a7',door:'#65442e'},stable:{roof:'#526742',light:'#9db667',shade:'#344434',wall:'#c6ad7d',dark:'#554431',trim:'#e9cf8b',door:'#68462e'},sanctuary:{roof:'#567ea4',light:'#c8e1ed',shade:'#354d7a',wall:'#e8ddc2',dark:'#6b5a53',trim:'#fff1cb',door:'#66517a'}};
   const p=palettes[kind]||palettes.home,poly=(pts,color)=>{c.fillStyle=color;c.beginPath();c.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)c.lineTo(...pts[i]);c.closePath();c.fill();c.strokeStyle='#342b28';c.lineWidth=4;c.stroke();};
   // Silhueta com sombra, alicerce e paredes em perspectiva top-down.
   poly([[13,42],[35,21],[128,21],[149,42],[149,111],[138,123],[22,123],[13,111]],'#2a2526');
@@ -64,6 +76,10 @@ const houseTexture=(kind)=>mk(160,132,c=>{
   if(kind==='inn'){px(c,'#d7e6d1',64,35,32,10);px(c,'#8d3e4a',74,37,12,6);px(c,'#f2d994',78,36,4,8);}
   if(kind==='smith'){px(c,'#3e3437',59,40,42,12);px(c,'#f5a449',68,42,24,8);px(c,'#ffe69c',76,42,10,5);}
   if(kind==='townhall'){px(c,'#e6d9b4',65,34,30,10);px(c,'#c5a856',77,34,5,10);px(c,'#fff0c8',70,38,18,2);}
+  if(kind==='stable'){px(c,'#514333',48,43,64,13);px(c,'#d6c08f',52,46,56,7);for(let x=53;x<110;x+=18){px(c,'#714a2e',x,47,2,17);px(c,'#e5c98d',x+2,47,1,15);}px(c,'#4b3d30',62,38,36,8);px(c,'#b68a46',72,38,16,7);px(c,'#46362e',78,38,4,6);}
+  if(kind==='sanctuary'){px(c,'#e8e2d1',55,34,50,13);px(c,'#829cbd',62,30,36,5);px(c,'#d8ecf5',69,23,22,10);px(c,'#fff5d6',76,19,8,14);px(c,'#c5b47e',79,21,2,9);px(c,'#fffdf0',55,41,5,5);px(c,'#fffdf0',100,41,5,5);}
+  if(kind==='home2')px(c,'#efd29a',71,37,18,3);
+  if(kind==='home3'){px(c,'#fff0bd',75,34,10,7);px(c,'#8b5941',78,35,4,5);}
   // Entrada frontal emoldurada, degraus e lanternas quentes.
   px(c,'#392d29',65,80,31,38);px(c,p.trim,68,81,25,34);px(c,p.dark,71,83,19,32);px(c,p.door,73,85,15,32);px(c,'#3b2c29',79,87,2,29);px(c,'#f5d17d',84,101,3,3);
   px(c,'#584335',54,112,52,5);px(c,p.trim,59,110,42,2);px(c,'#382d2a',50,117,60,4);px(c,'#b99867',57,116,46,1);
@@ -77,6 +93,10 @@ const OBJ = {
   house_inn: houseTexture('inn'),
   house_smith: houseTexture('smith'),
   house_townhall: houseTexture('townhall'),
+  house_stable: houseTexture('stable'),
+  house_sanctuary: houseTexture('sanctuary'),
+  house_home2: houseTexture('home2'),
+  house_home3: houseTexture('home3'),
   /*
   house_home_legacy: mk(112, 96, c => {
     // Casa de vila em pixel art: alicerce, paredes de taipa, telhado em camadas e varanda.
@@ -142,6 +162,9 @@ const OBJ = {
   shadow: mk(32, 12, c => { for (let y = 0; y < 12; y++) { const dy = (y - 5.5) / 5.5, w = Math.sqrt(Math.max(0, 1 - dy * dy)) * 16; px(c, '#000', 16 - w, y, w * 2, 1); } }),
   light: mk(128, 128, c => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); }),
 };
+const leafVariant=(source,mode)=>{const c=mk(source.width,source.height,out=>{out.drawImage(source,0,0);const image=out.getImageData(0,0,source.width,source.height),data=image.data;for(let i=0;i<data.length;i+=4){const r=data[i],g=data[i+1],b=data[i+2];if(g>r*1.12&&g>b*1.1){data[i]=Math.min(255,Math.round(r*(mode==='cool'?.76:1.08)));data[i+1]=Math.min(255,Math.round(g*(mode==='cool'?1.02:1.12)));data[i+2]=Math.min(255,Math.round(b*(mode==='cool'?1.18:.82)));}}out.putImageData(image,0,0);});return c;};
+OBJ.canopy2=leafVariant(OBJ.canopy,'cool');
+OBJ.canopy3=leafVariant(OBJ.canopy,'sunlit');
 const creature = (kind, base, light, dark) => mk(32,24,c=>{
   // Silhueta animal curvada, patas em movimento, focinho e luz de pelo em pixel art.
   const stroke=(pts,col,width)=>{c.beginPath();c.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)c.bezierCurveTo(...pts[i]);c.strokeStyle=col;c.lineWidth=width;c.lineCap='round';c.lineJoin='round';c.stroke();};
@@ -208,6 +231,9 @@ export function buildGround(scene, map) {
   const key = 'gnd_' + map.id;
   if (!scene.textures.exists(key + '_a')) {
     const names = { [G.GRASS]: ['g0','g2'], [G.GRASS2]: ['g1','g3'], [G.SAND]: 'sand', [G.PATH]: ['path','path2','path3'], [G.WOOD]: 'wood', [G.STONE]: 'stone', [G.CLOUD]:'cloud', [G.SKY]:'sky' };
+    const naturalPath=['mata','sertao','mangue','astral'].includes(map.id),pathTiles=new Map();
+    const pathMask=(tx,ty)=>((ty>0&&map.ground[(ty-1)*map.w+tx]===G.PATH?1:0)|(tx+1<map.w&&map.ground[ty*map.w+tx+1]===G.PATH?2:0)|(ty+1<map.h&&map.ground[(ty+1)*map.w+tx]===G.PATH?4:0)|(tx>0&&map.ground[ty*map.w+tx-1]===G.PATH?8:0));
+    const naturalRoad=(tx,ty)=>{const mask=pathMask(tx,ty),id=`${tx},${ty}`;if(!pathTiles.has(id))pathTiles.set(id,dirtTrack((tx*73856093^ty*19349663^map.id.length*83492791)>>>0,mask,map.id));return pathTiles.get(id);};
     ['a', 'b'].forEach((f, fi) => {
       const c = document.createElement('canvas'); c.width = map.w * TILE; c.height = map.h * TILE; const x = c.getContext('2d');
       const isW = (tx, ty) => tx >= 0 && ty >= 0 && tx < map.w && ty < map.h && map.ground[ty * map.w + tx] === G.WATER;
@@ -219,8 +245,8 @@ export function buildGround(scene, map) {
           if (!isW(tx, ty - 1)) x.fillRect(X, Y, 16, 1); if (!isW(tx, ty + 1)) x.fillRect(X, Y + 15, 16, 1);
           if (!isW(tx - 1, ty)) x.fillRect(X, Y, 1, 16); if (!isW(tx + 1, ty)) x.fillRect(X + 15, Y, 1, 16);
         } else {
-          const options=names[g],variant=Array.isArray(options)?options[((Math.imul(tx+11,73856093)^Math.imul(ty+17,19349663))>>>0)%options.length]:options;
-          x.drawImage(TILES[variant], X, Y);
+          if(g===G.PATH&&naturalPath)x.drawImage(naturalRoad(tx,ty),X,Y);
+          else {const options=names[g],variant=Array.isArray(options)?options[((Math.imul(tx+11,73856093)^Math.imul(ty+17,19349663))>>>0)%options.length]:options;x.drawImage(TILES[variant], X, Y);}
           x.fillStyle = 'rgba(0,0,0,.18)'; if (isW(tx, ty - 1)) x.fillRect(X, Y, 16, 2);   // sombra da margem
           const detail=mulberry(tx*92821+ty*68917+g*71);
           if(g===G.GRASS||g===G.GRASS2){for(let n=0;n<4;n++){const px=X+2+Math.floor(detail()*12),py=Y+3+Math.floor(detail()*11),lean=(detail()-.5)*2.5;x.lineCap='round';x.lineWidth=.7;x.strokeStyle=detail()>.48?'rgba(177,226,119,.72)':'rgba(24,74,39,.65)';x.beginPath();x.moveTo(px,py+2);x.quadraticCurveTo(px+lean,py,px+lean,py-1-detail()*2);x.stroke();if(n===2&&detail()>.78){x.fillStyle='rgba(239,195,125,.9)';x.beginPath();x.ellipse(px+2,py,1.2,.7,-.3,0,Math.PI*2);x.fill();}}}
@@ -234,4 +260,3 @@ export function buildGround(scene, map) {
   }
   return key;
 }
-

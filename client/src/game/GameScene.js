@@ -34,7 +34,7 @@ export default class GameScene extends Phaser.Scene {
     this.events.once('shutdown',()=>{window.removeEventListener('game:mobile-move',this.mobileMoveHandler);window.removeEventListener('game:mobile-action',this.mobileActionHandler);});
 
     const kb = this.input.keyboard;
-    this.k = kb.addKeys({ up: 'W', down: 'S', left: 'A', right: 'D', up2: 'UP', down2: 'DOWN', left2: 'LEFT', right2: 'RIGHT', atk: 'SPACE', atk2: 'J', push: 'C', q:'Q',e:'E',r:'R',f:'F' }, false);
+    this.k = kb.addKeys({ up: 'W', down: 'S', left: 'A', right: 'D', up2: 'UP', down2: 'DOWN', left2: 'LEFT', right2: 'RIGHT', atk: 'SPACE', atk2: 'J', push: 'C', interact:'G', q:'Q',e:'E',r:'R',f:'F' }, false);
     kb.disableGlobalCapture(); // as teclas continuam jogáveis, mas não bloqueiam inputs HTML (senha/chat).
     this.npcVisuals=[];this.editorMode=false;this.editorTool='move';this.editorDrag=null;this.editorCursor=this.add.graphics().setDepth(9900);
     this.editorModeChange=e=>{const d=e.detail;this.editorMode=typeof d==='object'?!!d.active:!!d;this.editorTool=typeof d==='object'?(d.tool||'move'):'move';if(!this.editorMode){this.editorDrag=null;this.editorCursor.clear();}};
@@ -48,6 +48,13 @@ export default class GameScene extends Phaser.Scene {
       rotate: { start: 0, end: 360 }, tint: [0x6cc85c, 0xc8a838, 0xd86030], alpha: { start: 0.9, end: 0.6 },
     }).setScrollFactor(0).setDepth(8500).stop();
     this.dust = this.add.particles(0, 0, 't_dust', { emitting: false, lifespan: 420, speed: { min: 4, max: 16 }, scale: { start: 0.7, end: 0 }, alpha: { start: 0.5, end: 0 }, tint: 0xd8c8a0, gravityY: -12 }).setDepth(2500);
+    // Pequenos motivos animados dão assinatura própria a cada bioma sem criar sprites por quadro.
+    this.biomeMotes={
+      mata:this.add.particles(0,0,'t_leaf',{x:{min:0,max:W},y:-8,frequency:820,lifespan:5200,speedX:{min:-10,max:10},speedY:{min:8,max:18},rotate:{start:-45,end:120},scale:{start:.8,end:.45},alpha:{start:.55,end:0},tint:[0x83d978,0xc3dc70]}).setScrollFactor(0).setDepth(8500).stop(),
+      mangue:this.add.particles(0,0,'t_wave',{x:{min:0,max:W},y:{min:0,max:H},frequency:1250,lifespan:1500,speedY:{min:-5,max:-1},speedX:{min:-3,max:3},scale:{start:.8,end:.25},alpha:{start:.55,end:0},tint:[0x9ceaff,0x66cde4]}).setScrollFactor(0).setDepth(8500).stop(),
+      sertao:this.add.particles(0,0,'t_dust',{x:{min:0,max:W},y:{min:0,max:H},frequency:1050,lifespan:2100,speedX:{min:-5,max:9},speedY:{min:-4,max:1},scale:{start:.65,end:.12},alpha:{start:.35,end:0},tint:[0xe7cb8b,0xf1dcaa]}).setScrollFactor(0).setDepth(8500).stop(),
+      astral:this.add.particles(0,0,'t_star',{x:{min:0,max:W},y:{min:0,max:H},frequency:980,lifespan:2400,speedY:{min:-5,max:2},speedX:{min:-3,max:3},scale:{start:.7,end:.2},alpha:{start:.72,end:0},tint:[0xe3d5ff,0x9ee8ff]}).setScrollFactor(0).setDepth(8500).stop(),
+    };
 
     // Iluminação dinâmica: retângulo escuro em tela cheia com "buracos" macios (erase) onde há luz
     this.dark = this.add.renderTexture(0, 0, W, H).setOrigin(0).setScrollFactor(0).setDepth(9000);
@@ -94,9 +101,11 @@ export default class GameScene extends Phaser.Scene {
     const cam = this.cameras.main, mw = this.map.w * TILE, mh = this.map.h * TILE, bw = Math.max(mw, W), bh = Math.max(mh, H);
     cam.setBounds((mw - bw) / 2, (mh - bh) / 2, bw, bh).startFollow(this.me.container, true, 0.12, 0.12);
     cam.centerOn(you.x, you.y); cam.fadeIn(250);
-    this.map.id === 'overworld' ? this.leaves.start() : this.leaves.stop();
+    this.leaves.stop();Object.values(this.biomeMotes).forEach(emitter=>emitter.stop());
+    if(this.map.id==='overworld')this.leaves.start();else this.biomeMotes[this.map.id]?.start();
   }
   clearWorld() {
+    this.autoWalkDoor=null;
     this.npcVisuals.forEach(o=>{this.tweens.killTweensOf(o);o.destroy();});this.npcVisuals=[];
     this.world.forEach(o => {this.tweens.killTweensOf(o);o.destroy();}); this.world = []; this.canopies = []; this.lights = [];this.doorVisuals.clear();this.doorPrompt=null;
     this.monsters.forEach(m=>m.container.destroy());this.monsters.clear();
@@ -188,7 +197,8 @@ export default class GameScene extends Phaser.Scene {
           add(this.add.image(X + 12, Y + 13, 't_shadow').setAlpha(0.34).setScale(broadleaf ? 1.35 : 1.8, 1.15).setDepth(1));
           if (broadleaf) {
             add(this.add.image(X + 8, Y + 24, 't_trunk').setOrigin(.5, 1).setDepth(base));
-            const canopy = add(this.add.image(X + 8, Y + 3, 't_canopy').setOrigin(.5, .78).setDepth(4000 + Y));
+            const crown=['t_canopy','t_canopy2','t_canopy3'][Math.abs((tx*7+ty*11+(map.id==='mangue'?1:map.id==='sertao'?2:0))%3)];
+            const canopy = add(this.add.image(X + 8, Y + 3, crown).setOrigin(.5, .78).setDepth(4000 + Y));
             this.canopies.push({ img: canopy, x0: X + 8 - 32, x1: X + 8 + 32, y0: Y - 38, y1: Y + 18 });
           } else {
             add(this.add.image(X + 8, Y + 24, 't_palm_trunk').setOrigin(.5, 1).setDepth(base));
@@ -216,8 +226,9 @@ export default class GameScene extends Phaser.Scene {
         }
       }
     }
-    for(const b of map.buildings||[]){
-      const texture=b.type==='townhall'?'t_house_townhall':b.type==='shop'?'t_house_shop':b.type==='inn'?'t_house_inn':b.type==='smith'?'t_house_smith':'t_house_home';
+    let homeVariant=0;for(const b of map.buildings||[]){
+      const homeType=b.type==='home'?['home','home2','home3'][homeVariant++%3]:b.type;
+      const texture=`t_house_${homeType}`;
       const width=b.type==='townhall'?176:144,height=b.type==='townhall'?142:122;
       const x=(b.tx+b.w/2)*TILE,y=(b.ty+b.h)*TILE;
       add(this.add.ellipse(x,y-3,width*.46,13,0x14201b,.32).setDepth(y-1));
@@ -234,7 +245,7 @@ export default class GameScene extends Phaser.Scene {
       const glow=add(this.add.ellipse(x,y+2,28,10,tint,.15).setStrokeStyle(1,tint,.48).setDepth(depth));
       const step=add(this.add.rectangle(x,y+9,24,5,0x47362a,.95).setStrokeStyle(1,0xd3ae70,.9).setDepth(depth+1));
       const frame=add(this.add.rectangle(x,y-4,17,25,0x29221f,.98).setStrokeStyle(2,0xd7b773,.95).setDepth(depth+2).setInteractive());
-      frame.on('pointerdown',()=>socket.emit('door:use'));
+      frame.on('pointerdown',()=>{this.autoWalkDoor={x,y};if(Math.hypot(this.me?.x-x||0,this.me?.y-y||0)<=18){socket.emit('door:use');this.autoWalkDoor=null;}});
       add(this.add.rectangle(x,y-4,11,19,0x111820,.95).setDepth(depth+3));
       const leaf=add(this.add.rectangle(x-2,y-3,9,17,0x845536,1).setStrokeStyle(1,0xe2bd78,.9).setOrigin(0,0.5).setDepth(depth+4));
       add(this.add.rectangle(x-1,y-3,1,13,0xb88752,.85).setDepth(depth+5));
@@ -260,7 +271,7 @@ export default class GameScene extends Phaser.Scene {
       if(npc.id==='ferreiro'){rect('#e78743',-2,-15,4,3);rect('#ffe29a',-1,-14,2,1);}
       const shadow=this.add.ellipse(0,-1,20,7,0x101611,.38);
       const label=this.add.text(x,y-43,npc.name,{fontFamily:'monospace',fontSize:'7px',fontStyle:'bold',color:'#fff3d0',stroke:'#172017',strokeThickness:3}).setOrigin(.5,1).setDepth(9500);
-      const mark=this.add.text(x,y-51,npc.questId?'E  !':'E',{fontFamily:'monospace',fontSize:'9px',fontStyle:'bold',color:npc.questId?'#ffe278':'#e9f3e0',stroke:'#1a2019',strokeThickness:3}).setOrigin(.5,1).setDepth(9501);
+      const mark=this.add.text(x,y-51,npc.questId?'G  !':'G',{fontFamily:'monospace',fontSize:'9px',fontStyle:'bold',color:npc.questId?'#ffe278':'#e9f3e0',stroke:'#1a2019',strokeThickness:3}).setOrigin(.5,1).setDepth(9501);
       const glow=this.add.ellipse(0,-2,25,8,pixelColor(npc.color),.12).setStrokeStyle(1,pixelColor(npc.color),.45);
       const group=this.add.container(x,y,[glow,shadow,g]).setDepth(y+2);
       this.tweens.add({targets:glow,alpha:.34,scaleX:1.25,scaleY:1.18,duration:900,yoyo:true,repeat:-1});this.tweens.add({targets:mark,y:y-54,duration:580,yoyo:true,repeat:-1});
@@ -278,10 +289,22 @@ export default class GameScene extends Phaser.Scene {
     const color=Phaser.Display.Color.HexStringToColor(fx.color||'#ffffff').color, g=this.add.graphics().setDepth(5000);
     const x=fx.x,y=fx.y-4,ex=fx.tx,ey=fx.ty,zone=['zone','circle','heal'].includes(fx.type);
     const telegraph=['zone','line','cone','circle','heal'].includes(fx.type);
-    if(zone){g.fillStyle(color,.12).fillCircle(x,y,fx.range);g.lineStyle(3,color,.72).strokeCircle(x,y,fx.range);g.lineStyle(1,0xffffff,.42).strokeCircle(x,y,fx.range*.84);}
-    else if(fx.type==='line'){g.lineStyle(18,color,.17).beginPath().moveTo(x,y).lineTo(ex,ey).strokePath();g.lineStyle(3,color,.85).beginPath().moveTo(x,y).lineTo(ex,ey).strokePath();g.fillStyle(color,.22).fillCircle(ex,ey,18);}
-    else if(fx.type==='cone'){const a=Math.atan2(ey-y,ex-x);g.lineStyle(2,color,.68);for(let i=-3;i<=3;i++){const t=a+i*.16;g.beginPath().moveTo(x,y).lineTo(x+Math.cos(t)*fx.range,y+Math.sin(t)*fx.range).strokePath();}g.fillStyle(color,.1).fillTriangle(x,y,x+Math.cos(a-.5)*fx.range,y+Math.sin(a-.5)*fx.range,x+Math.cos(a+.5)*fx.range,y+Math.sin(a+.5)*fx.range);}
+    if(zone){
+      g.fillStyle(color,fx.type==='heal'?.11:.16).fillCircle(x,y,fx.range);g.lineStyle(3,color,.78).strokeCircle(x,y,fx.range);g.lineStyle(1,0xffffff,.52).strokeCircle(x,y,fx.range*.84);
+      for(let i=0;i<20;i++){const a=i*Math.PI/10,r=fx.range*(i%5===0?.91:.96),len=i%5===0?8:3;g.lineStyle(i%5===0?2:1,i%5===0?0xfff0ca:color,i%5===0?.9:.66).beginPath().moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r).lineTo(x+Math.cos(a)*(r+len),y+Math.sin(a)*(r+len)).strokePath();}
+      if(fx.type==='heal'){
+        g.lineStyle(3,0xf5fbff,.94);for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]){g.beginPath().moveTo(x+Math.cos(a)*8,y+Math.sin(a)*8).lineTo(x+Math.cos(a)*25,y+Math.sin(a)*25).strokePath();}
+        g.fillStyle(0xf5fbff,.9).fillCircle(x,y,5);g.fillStyle(color,.85).fillCircle(x,y,3);
+      }else{
+        g.lineStyle(2,0xffe9ac,.72).beginPath().arc(x,y,fx.range*.68,-.7,.95).strokePath();
+        for(let i=0;i<8;i++){const a=i*Math.PI/4,r=fx.range*.7;g.fillStyle(i%2?color:0xffdc8a,.88).fillPoints([{x:x+Math.cos(a)*r,y:y+Math.sin(a)*r-3},{x:x+Math.cos(a)*r+3,y:y+Math.sin(a)*r},{x:x+Math.cos(a)*r,y:y+Math.sin(a)*r+3},{x:x+Math.cos(a)*r-3,y:y+Math.sin(a)*r}],true);}
+      }
+    }
+    else if(fx.type==='line'){g.lineStyle(24,color,.13).beginPath().moveTo(x,y).lineTo(ex,ey).strokePath();g.lineStyle(3,color,.9).beginPath().moveTo(x,y).lineTo(ex,ey).strokePath();g.lineStyle(1,0xfff0c4,.9);for(let t=.12;t<.9;t+=.13){const px=x+(ex-x)*t,py=y+(ey-y)*t;g.strokeCircle(px,py,4+(t%0.3)*10);}g.fillStyle(color,.25).fillCircle(ex,ey,18);g.lineStyle(2,0xffe2a0,.9).strokeCircle(ex,ey,11);}
+    else if(fx.type==='cone'){const a=Math.atan2(ey-y,ex-x),steps=fx.classId==='pombaGira'||fx.classId==='iansa'?9:7;g.lineStyle(2,color,.76);for(let i=-3;i<=3;i++){const t=a+i*.16;g.beginPath().moveTo(x,y).lineTo(x+Math.cos(t)*fx.range,y+Math.sin(t)*fx.range).strokePath();}g.fillStyle(color,.1).fillTriangle(x,y,x+Math.cos(a-.5)*fx.range,y+Math.sin(a-.5)*fx.range,x+Math.cos(a+.5)*fx.range,y+Math.sin(a+.5)*fx.range);for(let i=1;i<=steps;i++){const t=a-.42+i*.84/(steps+1),d=fx.range*(.38+(i%3)*.12),px=x+Math.cos(t)*d,py=y+Math.sin(t)*d;if(fx.classId==='caboclo'||fx.classId==='oxossi'){g.fillStyle(0xbef492,.9).fillPoints([{x:px-5,y:py},{x:px,y:py-2},{x:px+5,y:py},{x:px,y:py+2}],true);g.lineStyle(1,0x3e9950,.95).beginPath().moveTo(px-4,py).lineTo(px+4,py).strokePath();}else g.fillStyle(i%2?color:0xffd583,.9).fillCircle(px,py,2+i%2);}}
     else if(fx.type==='shot'){g.lineStyle(1,color,.28).beginPath().moveTo(x,y).lineTo(ex,ey).strokePath();g.fillStyle(color,.18).fillCircle(ex,ey,10);}
+    else if(fx.type==='shield'){g.fillStyle(color,.15).fillCircle(x,y,22);g.lineStyle(3,color,.92).beginPath().arc(x,y,22,Math.PI*1.08,Math.PI*1.92).strokePath();g.lineStyle(2,0xf5fbff,.82).strokeCircle(x,y,15);g.fillStyle(color,.26).fillCircle(ex,ey,12);}
+    else if(fx.type==='dash'||fx.type==='dashHit'){g.lineStyle(2,color,.45).beginPath().moveTo(x,y).lineTo(ex,ey).strokePath();g.fillStyle(color,.16).fillCircle(ex,ey,16);g.lineStyle(2,0xfff0d0,.82).strokeCircle(ex,ey,12);}
     else {g.lineStyle(3,color,.82).strokeCircle(x,y,14);g.fillStyle(color,.2).fillCircle(ex,ey,12);g.lineStyle(2,color,.9).strokeCircle(ex,ey,9);}
     g.setAlpha(telegraph ? .48 : 1);
     this.tweens.add({targets:g,alpha:0,scaleX:1.06,scaleY:1.06,duration:Math.min(1300,fx.duration||650),onComplete:()=>g.destroy()});
@@ -289,7 +312,8 @@ export default class GameScene extends Phaser.Scene {
     const burst=this.add.particles(0,0,texture,{speed:{min:12,max:72},lifespan:fx.classId==='pretoVelho'?850:620,quantity:20,scale:{start:1.1,end:0},alpha:{start:.95,end:0},tint:color,gravityY:fx.classId==='caboclo'?18:0,blendMode:Phaser.BlendModes.ADD});
     burst.explode(20,zone?x:ex,zone?y:ey);this.time.delayedCall(950,()=>burst.destroy());
     if(fx.type==='shot'){const orb=this.add.circle(x,y-3,5,color,.98).setStrokeStyle(2,0xffffff,.9).setDepth(5200);this.tweens.add({targets:orb,x:ex,y:ey-3,duration:235,ease:'Cubic.Out',onComplete:()=>{const impact=this.add.particles(0,0,'t_spark',{speed:{min:18,max:52},lifespan:320,quantity:12,scale:{start:1,end:0},tint:color,blendMode:Phaser.BlendModes.ADD});impact.explode(12,ex,ey);this.time.delayedCall(350,()=>impact.destroy());orb.destroy();}});}
-    if(['dash','dashHit','shield'].includes(fx.type)){for(let i=0;i<3;i++){const echo=this.add.image(x+(ex-x)*i/3,y+(ey-y)*i/3,'t_light').setTint(color).setAlpha(.28-i*.06).setScale(.19+i*.04).setDepth(4800);this.tweens.add({targets:echo,alpha:0,scale:0,duration:300+i*50,onComplete:()=>echo.destroy()});}}
+    if(['dash','dashHit','shield'].includes(fx.type)){for(let i=0;i<4;i++){const echo=this.add.image(x+(ex-x)*i/4,y+(ey-y)*i/4,'t_light').setTint(color).setAlpha(.32-i*.055).setScale(.18+i*.035).setDepth(4800);this.tweens.add({targets:echo,alpha:0,scale:0,duration:280+i*48,onComplete:()=>echo.destroy()});}}
+    if(fx.type==='circle'){for(let i=0;i<4;i++){const arc=this.add.arc(x,y,fx.range*.68,25+i*85,140+i*85,false,color,.8).setStrokeStyle(i%2?3:2,i%2?0xffdc8a:color,.9).setDepth(5050+i);this.tweens.add({targets:arc,angle:110,alpha:0,duration:480+i*55,onComplete:()=>arc.destroy()});}}
   }
   syncMonsters(list){
     const alive=new Set();
@@ -324,7 +348,16 @@ export default class GameScene extends Phaser.Scene {
     const free = !typing();
     let dx = free ? Phaser.Math.Clamp((k.right.isDown || k.right2.isDown ? 1 : 0) - (k.left.isDown || k.left2.isDown ? 1 : 0)+this.touchMove.x,-1,1) : 0;
     let dy = free ? Phaser.Math.Clamp((k.down.isDown || k.down2.isDown ? 1 : 0) - (k.up.isDown || k.up2.isDown ? 1 : 0)+this.touchMove.y,-1,1) : 0;
-    if(free){const eDown=Phaser.Input.Keyboard.JustDown(k.e),nearDoor=this.nearestInteractiveDoor(),nearNpc=Object.values(NPCS).filter(n=>n.map===map.id).map(n=>({n,d:Math.hypot(me.x-(n.x*TILE+8),me.y-(n.y*TILE+8))})).sort((a,b)=>a.d-b.d)[0],handledDoor=eDown&&nearDoor&&nearDoor.d<=34,handledNpc=eDown&&!handledDoor&&nearNpc&&nearNpc.d<=48;if(handledDoor)socket.emit('door:use');else if(handledNpc)socket.emit('npc:interact',nearNpc.n.id);for(const key of ['Q','E','R','F']){const pressed=key==='E'?(eDown&&!handledDoor&&!handledNpc):Phaser.Input.Keyboard.JustDown(k[key.toLowerCase()]);if(pressed){const pointer=this.input.activePointer,world=pointer.positionToCamera(this.cameras.main);socket.emit('skill:cast',{key,aim:{x:world.x,y:world.y}});}}}
+    if(dx||dy)this.autoWalkDoor=null;
+    if(free&&this.autoWalkDoor&&!(dx||dy)){
+      const vx=this.autoWalkDoor.x-me.x,vy=this.autoWalkDoor.y-me.y,distance=Math.hypot(vx,vy);
+      if(distance<=15){socket.emit('door:use');this.autoWalkDoor=null;}else{dx=vx/distance;dy=vy/distance;}
+    }
+    if(free){
+      const interact=Phaser.Input.Keyboard.JustDown(k.interact),nearDoor=this.nearestInteractiveDoor(),nearNpc=Object.values(NPCS).filter(n=>n.map===map.id).map(n=>({n,d:Math.hypot(me.x-(n.x*TILE+8),me.y-(n.y*TILE+8))})).sort((a,b)=>a.d-b.d)[0];
+      if(interact&&nearDoor&&nearDoor.d<=50)socket.emit('door:use');else if(interact&&nearNpc&&nearNpc.d<=54)socket.emit('npc:interact',nearNpc.n.id);else if(interact)socket.emit('resource:gather');
+      for(const key of ['Q','E','R','F'])if(Phaser.Input.Keyboard.JustDown(k[key.toLowerCase()])){const pointer=this.input.activePointer,world=pointer.positionToCamera(this.cameras.main);socket.emit('skill:cast',{key,aim:{x:world.x,y:world.y}});}
+    }
     if (free && (Phaser.Input.Keyboard.JustDown(k.atk) || Phaser.Input.Keyboard.JustDown(k.atk2)) && me.slashT < 0) { me.slash(); socket.emit('attack'); }
     let moved = false;
     if (me.slashT < 0 && (dx || dy)) {
@@ -347,7 +380,7 @@ export default class GameScene extends Phaser.Scene {
 
     me.update(delta, now); this.avatars.forEach(a => a.update(delta, now));
     for(const m of this.monsters.values()){m.x+=(m.targetX-m.x)*Math.min(1,dt*9);m.y+=(m.targetY-m.y)*Math.min(1,dt*9);m.container.setPosition(Math.round(m.x),Math.round(m.y)).setDepth(m.y+1);}
-    for(const [key,d] of this.doorVisuals){const [dx,dy]=key.split(',').map(Number),distance=Math.hypot(me.x-(dx*TILE+8),me.y-(dy*TILE+8));d.label.setAlpha(distance<48?.95:.62);if(distance<48)d.label.setText(this.touchMode?'TOQUE · '+(map.id==='house'?'SAIR':'ENTRAR'):'E · '+(map.id==='house'?'SAIR':'ENTRAR'));}
+    for(const [key,d] of this.doorVisuals){const [dx,dy]=key.split(',').map(Number),distance=Math.hypot(me.x-(dx*TILE+8),me.y-(dy*TILE+8));d.label.setAlpha(distance<60?1:.52);if(distance<60)d.label.setText(this.touchMode?'TOQUE · '+(map.id==='house'?'SAIR':'ENTRAR'):'G · '+(map.id==='house'?'SAIR':'ENTRAR'));}
     this.updateCanopies(me, dt); this.updateLighting(me, time);
   }
 
@@ -376,4 +409,3 @@ export default class GameScene extends Phaser.Scene {
     for (const l of this.lights) if (Math.abs(l.x - this.me.x) < W && Math.abs(l.y - this.me.y) < H) carve(l.x, l.y, l.r);
   }
 }
-

@@ -121,7 +121,7 @@ function castSkill(p, key, aim={}) {
   const castMap=p.map;
   setTimeout(()=>{
     if(!players.has(p.id)||p.map!==castMap)return;
-    if(key==='F'&&classFamily(p)==='caboclo'){p.speedBuffUntil=Date.now()+6000;p.sock.emit('you:update',{speedBuffUntil:p.speedBuffUntil});}
+    if(key==='F'&&classFamily(p)==='caboclo'){p.speedBuffUntil=Date.now()+6000;p.sock.emit('you:update',{speedBuffUntil:p.speedBuffUntil});heal(p,skill.heal||0);}
     if(['dash','dashHit','shield'].includes(skill.type)){const map=buildMap(p.map),dist=Math.min(skill.range,len||skill.range);let safe=0;for(let step=8;step<=dist;step+=8){if(collides(map,originX+dx*step,originY+dy*step))break;safe=step;}if(safe&&!collides(map,originX+dx*Math.min(dist,safe+8),originY+dy*Math.min(dist,safe+8)))safe=Math.min(dist,safe+8);dashEndX=originX+dx*safe;dashEndY=originY+dy*safe;if(safe)teleport(p,dashEndX,dashEndY);if(skill.shield){p.shield=Math.min(60,p.shield+skill.shield);p.shieldUntil=Date.now()+skill.duration;p.sock.emit('you:update',{shield:p.shield});floatNumber(p,'+'+skill.shield,'shield');}}
     if(key==='E'&&classFamily(p)==='pombaGira')p.slowUntil=0;
     const area=['circle','zone','heal'].includes(skill.type),ally=skill.type==='heal',isOutside=['house','jail','staff'].includes(p.map);
@@ -272,7 +272,10 @@ io.on('connection', sock => {
     const p=players.get(sock.id);if(!p||p.jailed||p.doorTransition)return;
     const interiors=['house','shop','smith','inn','stable','sanctuary'],map=buildMap(p.map),doors=map.warps.filter(w=>interiors.includes(w.to)||(interiors.includes(p.map)&&w.to==='overworld')).map(w=>({w,d:Math.hypot(p.x-(w.x*TILE+TILE/2),p.y-(w.y*TILE+TILE/2))})).sort((a,b)=>a.d-b.d),near=doors[0];
     if(!near||near.d>34)return p.sock.emit('toast',{text:'Chegue até a soleira para usar a porta.',kind:'warn'});
-    const {w}=near,from=p.map;p.doorTransition=true;
+    const {w}=near,from=p.map,doorX=w.x*TILE+TILE/2,doorY=w.y*TILE+TILE/2;
+    if(near.d>52)return p.sock.emit('toast',{text:'Aproxime-se pela entrada para usar esta porta.',kind:'warn'});
+    if(near.d>34){const steps=Math.ceil(near.d/8);for(let i=1;i<steps;i++){const x=p.x+(doorX-p.x)*i/steps,y=p.y+(doorY-p.y)*i/steps;if(collides(map,x,y))return p.sock.emit('toast',{text:'Aproxime-se pelo caminho livre até a porta.',kind:'warn'});}teleport(p,doorX,doorY);}
+    p.doorTransition=true;
     if(interiors.includes(w.to)){const outside=nearestWalkable(map,w.x*TILE+TILE/2,(w.y+1)*TILE+TILE/2);p.interiorReturn={mapId:from,x:outside.x,y:outside.y};}
     toMap(from,'door:opening',{x:w.x*TILE+TILE/2,y:w.y*TILE+TILE/2,to:w.to},{target:p});
     setTimeout(()=>{
@@ -481,4 +484,3 @@ setInterval(() => { for (const p of players.values()) { const t = Date.now(); p.
 setInterval(() => { for (const p of players.values()) savePlayer(p); }, 30000);
 
 server.listen(PORT, () => console.log(`Graalia server em http://localhost:${PORT}  (staff padrão: admin / admin123)`));
-

@@ -54,6 +54,23 @@ function overworld() {
   addTownBuilding(m,58,81,'smith',7,5);addTownBuilding(m,28,60,'home',6,5);addTownBuilding(m,98,60,'home',6,5);
   addTownBuilding(m,48,39,'sanctuary',8,5);addTownBuilding(m,91,80,'stable',7,5);
   addTownBuilding(m,26,78,'home',6,5);addTownBuilding(m,100,78,'home',6,5);
+  // Ruas secundárias costuram praça, lojas e serviços com curvas suaves em vez de becos isolados.
+  const road=(x0,y0,x1,y1,width=1)=>{
+    const steps=Math.max(Math.abs(x1-x0),Math.abs(y1-y0));
+    for(let s=0;s<=steps;s++){
+      const t=steps?s/steps:0,x=Math.round(x0+(x1-x0)*t),y=Math.round(y0+(y1-y0)*t);
+      for(let oy=-width;oy<=width;oy++)for(let ox=-width;ox<=width;ox++){
+        const tx=x+ox,ty=y+oy;if(tx<2||ty<2||tx>=SIZE-2||ty>=SIZE-2)continue;
+        const building=m.buildings.find(b=>tx>=b.tx&&tx<b.tx+b.w&&ty>=b.ty&&ty<b.ty+b.h);
+        if(building&&!(tx===building.doorX&&ty===building.doorY))continue;
+        const i=ty*SIZE+tx;if(m.ground[i]===G.WATER)continue;m.ground[i]=G.PATH;m.objects[i]=O.NONE;
+      }
+    }
+  };
+  // Ramais de duas células preservam um caminho confortável e legível junto às entradas.
+  road(52,44,52,55,0);road(48,58,48,63,0);road(80,58,80,63,0);
+  road(48,64,48,77,0);road(80,64,80,77,0);road(61,65,61,86,0);
+  road(94,65,94,85,0);road(58,65,64,65,0);road(80,65,94,65,0);
   // Fileiras de palmeiras com intervalos irregulares formam uma moldura verde ao redor da cidade.
   const placePalm=(x,y)=>{const i=y*m.w+x;if(x>2&&y>2&&x<m.w-3&&y<m.h-3&&(m.ground[i]===G.GRASS||m.ground[i]===G.GRASS2)&&!m.buildings.some(b=>x>=b.tx-1&&x<b.tx+b.w+1&&y>=b.ty-1&&y<b.ty+b.h))m.objects[i]=O.TREE;};
   for(let y=CY-23;y<=CY+25;y+=3){placePalm(CX-25+(y%2),y);placePalm(CX+24-(y%2),y);}
@@ -81,7 +98,7 @@ function house() {
   m.warps.push({ x: 7, y: 9, to: 'overworld', tx: DOOR.x, ty: DOOR.y + 1 });
   m.spawn = center(7, 8); return finish(m);
 }
-function interior(id,name,floor,feature){const m=room(id,name,16,12,floor);m.objects[10*16+8]=O.DOOR;m.objects[16+2]=O.TORCH;m.objects[16+13]=O.TORCH;for(let x=5;x<=11;x+=3)m.objects[3*16+x]=feature;m.warps.push({x:8,y:11,to:'overworld',tx:64,ty:53,label:'Sair'});m.spawn=center(8,9);return finish(m);}
+function interior(id,name,floor,feature){const m=room(id,name,16,12,floor);m.objects[11*16+8]=O.DOOR;m.objects[16+2]=O.TORCH;m.objects[16+13]=O.TORCH;for(let x=5;x<=11;x+=3)m.objects[3*16+x]=feature;m.warps.push({x:8,y:11,to:'overworld',tx:64,ty:53,label:'Sair'});m.spawn=center(8,9);return finish(m);}
 function jail() {
   const m = room('jail', 'Prisão', 10, 8, G.STONE);
   m.objects[10 + 1] = O.TORCH; m.objects[10 + 8] = O.TORCH; m.spawn = center(5, 4); return finish(m);
@@ -117,10 +134,10 @@ function region(id){
   for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++){
     const i=y*m.w+x,n=noise(x/12,y/12),dist=Math.hypot(x-cx,y-cy); let ground=cfg.floor;
     if(id==='dungeon_ruinas'){ground=(x<3||y<3||x>=m.w-3||y>=m.h-3)?G.STONE:(Math.abs(x-cx)<3||Math.abs(y-cy)<3)?G.PATH:G.STONE;}
-    else if(id==='sertao'){if(n<0.18)ground=G.SAND;else if(n>0.78)ground=G.PATH;}
+    else if(id==='sertao'){if(n<0.18)ground=G.SAND;}
     else if(id==='mangue'){if(n<cfg.water)ground=G.WATER;else if(n<cfg.water+0.06)ground=G.SAND;}
     else if(id==='mata'){if(n<cfg.water)ground=G.WATER;else if(n>0.82)ground=G.GRASS2;}
-    else if(id==='astral'&&n>0.75)ground=G.PATH;
+    else if(id==='astral'&&n>0.75)ground=G.STONE;
     if(dist<5)ground=id==='sertao'?G.PATH:(id==='astral'?G.STONE:G.GRASS);
     if(x<2||y<2||x>=m.w-2||y>=m.h-2)ground=id==='sertao'?G.SAND:G.STONE;
     m.ground[i]=ground;
@@ -128,6 +145,18 @@ function region(id){
   }
   // Praça de entrada e portal de retorno sempre desimpedidos.
   for(let y=42;y<=55;y++)for(let x=42;x<=55;x++){const i=y*m.w+x;m.objects[i]=O.NONE;if(id==='mangue')m.ground[i]=G.SAND;else if(id==='sertao')m.ground[i]=G.PATH;}
+  // Trilha contínua e sinuosa atravessa os biomas; a variação respeita a praça e o portal.
+  if(id!=='dungeon_ruinas'){
+    const phase=cfg.seed*.013;
+    for(let y=3;y<m.h-3;y++){
+      const bend=cx+7*Math.sin(y/13+phase)+3*Math.sin(y/5.7+phase*.6);
+      const width=0.72+0.12*Math.sin(y/8+phase);
+      for(let x=Math.max(3,Math.floor(bend-width-1));x<=Math.min(m.w-4,Math.ceil(bend+width+1));x++){
+        if(Math.abs(x-bend)>width)continue;
+        const i=y*m.w+x;if(m.ground[i]===G.WATER)m.ground[i]=G.WOOD;else m.ground[i]=G.PATH;m.objects[i]=O.NONE;
+      }
+    }
+  }
   const px=cx,py=cy-5;m.objects[py*m.w+px]=O.PORTAL;
   if(id==='dungeon_ruinas')m.warps.push({x:px,y:py,to:'sertao',tx:48,ty:43,label:'Voltar ao Sertão'});else if(id==='sertao'){m.warps.push({x:px,y:py,to:'overworld',tx:CX,ty:CY+13});m.objects[(py-2)*m.w+px]=O.PORTAL;m.warps.push({x:px,y:py-2,to:'dungeon_ruinas',tx:cx,ty:cy+20,label:'Ruínas do Sol Partido'});}
   for(const [x,y] of [[cx-4,cy-4],[cx+4,cy-4],[cx-4,cy+4],[cx+4,cy+4]])m.objects[y*m.w+x]=O.TORCH;
@@ -140,4 +169,3 @@ export const tileBlocked = (m, tx, ty) => tx < 0 || ty < 0 || tx >= m.w || ty >=
 export function collides(m, x, y) {
   return [[-5, -4], [5, -4], [-5, 0], [5, 0]].some(([ox, oy]) => tileBlocked(m, Math.floor((x + ox) / TILE), Math.floor((y + oy) / TILE)));
 }
-
