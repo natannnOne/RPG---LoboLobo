@@ -7,6 +7,7 @@ import RCPanel from './ui/RCPanel.jsx';
 import GameHUD from './ui/GameHUD.jsx';
 import QuestAndLoreModal from './ui/QuestAndLoreModal.jsx';
 import ShopModal from './ui/ShopModal.jsx';
+import WorldMapModal from './ui/WorldMapModal.jsx';
 import NPCDialog from './ui/NPCDialog.jsx';
 
 const LABELS = { skin: ['Pele', i => SKINS[i]], hair: ['Cabelo', i => HAIRS[i]], tunic: ['Túnica', i => TUNICS[i]], hat: ['Chapéu', i => HATS[i]], sword: ['Espada', i => SWORDS[i]], shield: ['Escudo', i => SHIELDS[i]] };
@@ -115,6 +116,7 @@ function GameApp() {
       'skill:rejected': ({remaining}) => { setToast({text:`Habilidade recarregando · ${(remaining/1000).toFixed(1)}s`,kind:'warn'});clearTimeout(window.__tt);window.__tt=setTimeout(()=>setToast(null),1100); },
       'class:rejected': ({remaining}) => { setToast({text:`Aguarde ${(remaining/1000).toFixed(0)}s para trocar novamente.`,kind:'warn'});clearTimeout(window.__tt);window.__tt=setTimeout(()=>setToast(null),1800); },
       chat: c => setChat(l => [...l.slice(-30), c]),
+      'chat:private': c => setChat(l => [...l.slice(-30), c]),
       'discord:message': c => setChat(l => [...l.slice(-30), c]),
       broadcast: b => { setBanner(b); clearTimeout(window.__bn); window.__bn = setTimeout(() => setBanner(null), 7000); },
       toast: t => { setToast(t); clearTimeout(window.__tt); window.__tt = setTimeout(() => setToast(null), 3500); },
@@ -139,6 +141,7 @@ function GameApp() {
     const t = e.target.value.trim(); e.target.value = '';
     if (t === '/rc') openRC();
     else if (t.startsWith('/e ')) socket.emit('emote', t.slice(3).trim());
+    else if (/^\/w\s+/i.test(t)) {const [,to,...words]=t.match(/^\/w\s+(\S+)\s+(.+)$/i)||[];if(to)socket.emit('chat:private',{to,message:words.join(' ')});else setToast({text:'Use /w Nome mensagem para enviar no privado.',kind:'warn'});}
     else if (t) socket.emit('chat', t);
     e.target.blur();
   };
@@ -148,7 +151,7 @@ function GameApp() {
     <div className="absolute inset-0 text-slate-100">
       {logged && (
         <>
-          <GameHUD player={me} mapName={mapName} mapId={mapId} isMobile={isMobile} onOpenLore={()=>setWorldModal('lore')} onOpenShop={()=>setWorldModal('shop')}/>
+          <GameHUD player={me} mapName={mapName} mapId={mapId} isMobile={isMobile} onOpenLore={()=>setWorldModal('lore')} onOpenShop={()=>setWorldModal('shop')} onOpenMap={()=>setWorldModal('map')}/>
           {isMobile&&<MobileControls player={me}/>}
           <div className={`${pe} absolute ${isMobile?'right-2 top-2 gap-1':'right-3 top-3 gap-2'} flex text-xs`}>
             <button onClick={() => setCustom(v => !v)} className={`rounded-lg bg-slate-950/75 ring-1 ring-white/15 backdrop-blur ${isMobile?'px-2 py-1.5 text-[10px]':'px-3 py-1 hover:bg-slate-700'}`}>👕{isMobile?'':' Aparência'}</button>
@@ -157,15 +160,16 @@ function GameApp() {
           {custom && <Customizer app={app} onChange={a => { setApp(a); socket.emit('appearance', a); }} onClose={() => setCustom(false)} />}
           <div className={`absolute ${isMobile?'bottom-[112px] left-2 w-[min(52vw,17rem)]':'bottom-3 left-3 w-96 max-w-[90vw]'} text-xs`}>
             <div className={`mb-1 overflow-hidden rounded bg-black/45 p-1.5 [text-shadow:0_1px_2px_#000] ${isMobile?'max-h-14 text-[10px]':'max-h-40'}`}>
-              {chat.slice(-8).map((c, i) => <div key={i}><b className="text-amber-200">{c.name}:</b> {c.text}</div>)}
+              {chat.slice(-8).map((c, i) => <div key={i} className={c.private?'text-violet-100':''}>{c.private&&<span className="mr-1 rounded bg-violet-500/30 px-1 text-[9px]">PRIVADO</span>}<b className="text-amber-200">{c.name}{c.private?(c.id===socket.id?' → ':' → você'):''}:</b> {c.text}</div>)}
             </div>
-            <input ref={input} data-game-text-input onKeyDown={e=>{e.stopPropagation();send(e);}} maxLength={120} placeholder="Enter para falar • /e wave|heart|lol|angry|sleep • /rc" className={`${pe} w-full rounded bg-slate-900/90 px-2 py-1.5 outline-none ring-1 ring-slate-600 focus:ring-amber-400`} />
+            <input ref={input} data-game-text-input onKeyDown={e=>{e.stopPropagation();send(e);}} maxLength={120} placeholder="Enter: chat • /w Nome mensagem: privado • /e emote" className={`${pe} w-full rounded bg-slate-900/90 px-2 py-1.5 outline-none ring-1 ring-slate-600 focus:ring-amber-400`} />
           </div>
           {banner && <div className="absolute inset-x-0 top-16 mx-auto w-fit max-w-[80vw] animate-pulse rounded-lg border-2 border-amber-400 bg-black/80 px-6 py-3 text-center text-lg font-bold text-amber-300 shadow-2xl">📢 {banner.text}<div className="text-xs font-normal text-slate-400">— {banner.from}</div></div>}
           {toast && <div className={`absolute ${isMobile?'bottom-[11.5rem] max-w-[82vw] text-center text-xs':'bottom-24 text-sm'} left-1/2 z-50 -translate-x-1/2 rounded-lg px-3 py-2 shadow-xl ${toast.kind === 'warn' ? 'bg-red-900/90' : 'bg-slate-800/90'}`}>{toast.text}</div>}
           {rc && <RCPanel onClose={() => setRc(false)} />}
           {worldModal==='lore'&&<QuestAndLoreModal player={me} onClose={()=>setWorldModal('')}/>}
-          {worldModal==='shop'&&<ShopModal player={me} onClose={()=>setWorldModal('')}/>}
+          {worldModal==='shop'&&<ShopModal player={me} mapId={mapId} onClose={()=>setWorldModal('')}/>}
+          {worldModal==='map'&&<WorldMapModal player={me} mapId={mapId} onClose={()=>setWorldModal('')}/>}
           {npcDialog&&<NPCDialog data={npcDialog} player={me} onClose={()=>setNpcDialog(null)}/>}
         </>
       )}
