@@ -50,5 +50,5 @@ export const MANIFESTATIONS = [
   { id:'boiadeiro',name:'Boiadeiros',line:'Guia · Firmeza e campina',color:'#b98754',element:'terra e campina',classId:'caboclo' },
   { id:'ere',name:'Erês / Crianças',line:'Guia · Leveza e alegria',color:'#f3a6d2',element:'brilhos coloridos',classId:'caboclo' },
 ];
-for(const [index,form] of MANIFESTATIONS.entries())SHOP_CATALOG.push({id:`class_${form.id}`,name:`Manifestação · ${form.name}`,icon:'✦',category:'Manifestações',price:220+index*35,kind:'class',classId:form.id,description:`Arquétipo de fantasia · ${form.line}`});
+for(const [index,form] of MANIFESTATIONS.entries())SHOP_CATALOG.push({id:`class_${form.id}`,name:`Manifestação · ${form.name}`,icon:'✦',category:'Manifestações',price:220+index*35,kind:'class',classId:form.classId,description:`Arquétipo de fantasia · ${form.line}`});
 
